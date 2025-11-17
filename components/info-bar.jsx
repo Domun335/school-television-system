@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react'
 export default function InfoBar() {
   const [date, setDate] = useState(() => new Date())
 
+  const luckyNumber = 31
+
   useEffect(() => {
     const interval = setInterval(() => {
       setDate(new Date())
@@ -14,20 +16,32 @@ export default function InfoBar() {
   }, [])
 
   return (
-    <section className="absolute bottom-0 w-full h-40 bg-black text-white flex items-center justify-between px-16">
-      <div className="">
-        {date.getDate() <= 9 ? '0' + date.getDate() : date.getDate()}.
-        {date.getMonth() <= 9 ? '0' + date.getMonth() : date.getMonth()}.
-        {date.getFullYear()}
+    <section className="absolute bottom-0 w-full h-36 bg-black border-t-4 border-[#ffc020] text-white flex items-center justify-between px-12 shadow-2xl">
+      <div className="flex flex-col items-start">
+        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">Data</div>
+        <div className="text-4xl font-bold">
+          {date.getDate().toString().padStart(2, '0')}.
+          {(date.getMonth() + 1).toString().padStart(2, '0')}.{date.getFullYear()}
+        </div>
       </div>
 
-      <div className="">
-        {date.getHours() <= 9 ? '0' + date.getHours() : date.getHours()}:
-        {date.getMinutes() <= 9 ? '0' + date.getMinutes() : date.getMinutes()}:
-        {date.getSeconds() <= 9 ? '0' + date.getSeconds() : date.getSeconds()}
+      <div className="flex flex-col items-center">
+        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">Godzina</div>
+        <div className="text-5xl font-bold tabular-nums">
+          {date.getHours().toString().padStart(2, '0')}:
+          {date.getMinutes().toString().padStart(2, '0')}:
+          {date.getSeconds().toString().padStart(2, '0')}
+        </div>
       </div>
 
-      <div className="">Szczęśliwy numerek: ??</div>
+      <div className="flex flex-col items-end">
+        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">
+          Szczęśliwy numerek
+        </div>
+        <div className="text-5xl font-bold">
+          <span className="text-[#ffc020]">{luckyNumber}</span>
+        </div>
+      </div>
     </section>
   )
 }
