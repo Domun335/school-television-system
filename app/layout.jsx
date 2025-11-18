@@ -1,6 +1,7 @@
 import { Inter } from 'next/font/google'
 import './globals.css'
-import InfoBar from '@/components/info-bar'
+import NewsTicker from '@/components/NewsTicker'
+import InfoBar from '@/components/InfoBar'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -16,7 +17,10 @@ export default function RootLayout({ children }) {
     <html lang="pl">
       <body className={`${inter.className} antialiased`}>
         {children}
-        <InfoBar />
+        <div className="absolute bottom-0 max-w-full">
+          <NewsTicker />
+          <InfoBar />
+        </div>
       </body>
     </html>
   )
