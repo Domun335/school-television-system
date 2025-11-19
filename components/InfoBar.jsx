@@ -27,7 +27,7 @@ export default function InfoBar() {
             {(date.getMonth() + 1).toString().padStart(2, '0')}.{date.getFullYear()}
           </div>
 
-          <p className="text-sm text-gray-400 capitalize">
+          <p className="text-base text-gray-400 capitalize">
             {date.toLocaleDateString('pl-PL', { weekday: 'long' })}
           </p>
         </div>
