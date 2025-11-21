@@ -27,7 +27,7 @@ const NEWS = [
 
 export default function NewsTicker() {
   return (
-    <div className="bg-linear-to-r from-gray-900 via-gray-800 to-gray-900 border-y border-gray-700 py-2 overflow-hidden">
+    <div className="bg-linear-to-r from-gray-900 via-gray-800 to-gray-900 border-y border-gray-700 py-2 overflow-hidden text-lg">
       <div className="flex animate-scroll-infinite">
         {NEWS.map((item, idx) => (
           <div

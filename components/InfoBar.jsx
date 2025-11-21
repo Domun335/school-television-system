@@ -16,9 +16,9 @@ export default function InfoBar() {
   }, [])
 
   return (
-    <section className="w-full bg-linear-to-r from-gray-900 via-black to-gray-900 border-t-4 border-[#ffc020] text-white flex items-center justify-between px-12 py-6 shadow-2xl">
+    <section className="w-full bg-linear-to-r from-gray-900 via-black to-gray-900 border-t-4 border-[#ffc020] text-white flex items-center justify-between px-12 py-5 shadow-2xl">
       <div className="flex flex-col items-start tracking-widest">
-        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">
+        <div className="text-sm uppercase tracking-wider text-gray-400 mb-1">
           Dzisiejsza data
         </div>
         <div className="flex items-end gap-3">
@@ -34,7 +34,7 @@ export default function InfoBar() {
       </div>
 
       <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
-        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">Godzina</div>
+        <div className="text-sm uppercase tracking-wider text-gray-400 mb-1">Godzina</div>
         <div className="text-5xl font-bold tabular-nums">
           {date.getHours().toString().padStart(2, '0')}:
           {date.getMinutes().toString().padStart(2, '0')}:
@@ -43,7 +43,7 @@ export default function InfoBar() {
       </div>
 
       <div className="ml-auto flex flex-col items-end">
-        <div className="text-sm uppercase tracking-wider text-gray-500 mb-1">
+        <div className="text-sm uppercase tracking-wider text-gray-400 mb-1">
           Szczęśliwy numerek
         </div>
         <div className="text-5xl font-bold">
