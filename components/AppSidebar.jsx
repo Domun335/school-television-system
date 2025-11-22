@@ -12,6 +12,8 @@ import {
   SidebarGroupContent,
   SidebarFooter,
 } from '@/components/ui/sidebar'
+
+import UserSidebar from '@/components/UserSidebar'
 import Link from 'next/link'
 
 const data = {
@@ -58,7 +60,7 @@ export default function AppSidebar({ ...props }) {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium">School TV System</span>
-                  <span className="">v0.2.0</span>
+                  <span className="">v0.3.0</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -85,10 +87,12 @@ export default function AppSidebar({ ...props }) {
       </SidebarContent>
 
       <SidebarFooter>
+        <UserSidebar userName="User Name" />
+
         <Link
           href="https://github.com/Domun335/school-television-system"
           target="_blank"
-          className="text-xs text-center"
+          className="text-xs text-center mt-2"
         >
           Stworzone przez Dominik Zwolińskiego
         </Link>
