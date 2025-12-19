@@ -4,12 +4,12 @@ import { connectToDB } from '@/lib/mongoose'
 import { User } from '@/lib/models/user'
 import bcrypt from 'bcryptjs'
 import { createSession, deleteSession } from '@/app/auth/session'
-import { UserSchema } from '@/app/auth/definitions'
+import { UserCreateSchema } from '@/app/auth/definitions'
 
 export async function signup(state, formData) {
   await connectToDB()
 
-  const validatedFields = UserSchema.safeParse({
+  const validatedFields = UserCreateSchema.safeParse({
     name: formData.get('name'),
     password: formData.get('password'),
   })
@@ -47,18 +47,8 @@ export async function signup(state, formData) {
 export async function login(state, formData) {
   await connectToDB()
 
-  const validatedFields = UserSchema.safeParse({
-    name: formData.get('name'),
-    password: formData.get('password'),
-  })
-
-  if (!validatedFields.success) {
-    return {
-      errors: validatedFields.error.flatten().fieldErrors,
-    }
-  }
-
-  const { name, password } = validatedFields.data
+  const name = formData.get('name')
+  const password = formData.get('password')
 
   const user = await User.findOne({ name })
   if (!user) return { message: 'Nieprawidłowe dane logowania.' }

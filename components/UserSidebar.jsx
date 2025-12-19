@@ -1,6 +1,6 @@
 'use client'
 
-import { User2, LogOut, ChevronsUpDown } from 'lucide-react'
+import { User2, LogOut, ChevronsUpDown, Sparkles } from 'lucide-react'
 
 import {
   SidebarMenu,
@@ -23,6 +23,7 @@ import { logout } from '@/app/auth/auth'
 import { fetcher } from '@/lib/helpers'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import useSWR from 'swr'
 
 export default function UserSidebar() {
@@ -40,7 +41,7 @@ export default function UserSidebar() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger className="cursor-pointer" asChild>
             <SidebarMenuButton
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
@@ -90,7 +91,15 @@ export default function UserSidebar() {
                 </div>
               </div>
             </DropdownMenuLabel>
+
             <DropdownMenuSeparator />
+
+            <DropdownMenuItem className="cursor-pointer" asChild>
+              <Link href="/adminpanel/users">
+                <Sparkles />
+                Użytkownicy
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={async () => await logout()}
               className="cursor-pointer"

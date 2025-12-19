@@ -60,7 +60,7 @@ export default function AppSidebar({ ...props }) {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium">School TV System</span>
-                  <span className="">v0.3.0</span>
+                  <span className="">v0.4.0</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -87,7 +87,7 @@ export default function AppSidebar({ ...props }) {
       </SidebarContent>
 
       <SidebarFooter>
-        <UserSidebar userName="User Name" />
+        <UserSidebar />
 
         <Link
           href="https://github.com/Domun335/school-television-system"
