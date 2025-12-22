@@ -38,12 +38,13 @@ export default function UserEditSheet({ open, setOpen, data, mutate }) {
     const updateData = { name }
     if (password !== '') updateData.password = password
 
-    const res = await trigger({ id: data.id, data: updateData })
+    const res = await trigger({ id: data.id, data: updateData, method: 'PATCH' })
+    const resData = await res.json()
+
     if (!res.ok) {
-      const data = await res.json()
-      setError(data?.errors)
+      setError(resData?.message)
     } else {
-      toast.success('Zaktualizowano użytkownika')
+      toast.success(resData?.message)
       restoreData()
       setOpen(false)
     }
@@ -110,6 +111,10 @@ export default function UserEditSheet({ open, setOpen, data, mutate }) {
               </div>
             )}
           </div>
+
+          {error && !error.name && !error.password && (
+            <p className="text-sm text-red-500 col-span-full">{error}</p>
+          )}
         </div>
         <SheetFooter>
           <Button onClick={handleSubmit} disabled={isMutating}>

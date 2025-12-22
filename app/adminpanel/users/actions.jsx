@@ -41,7 +41,12 @@ export default function Actions({ data, mutate }) {
       </DropdownMenu>
 
       <UserEditSheet open={openEdit} setOpen={setOpenEdit} data={data} mutate={mutate} />
-      <UserDeleteDialog open={openDelete} setOpen={setOpenDelete} data={data} />
+      <UserDeleteDialog
+        open={openDelete}
+        setOpen={setOpenDelete}
+        data={data}
+        mutate={mutate}
+      />
     </>
   )
 }

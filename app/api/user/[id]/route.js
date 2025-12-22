@@ -17,13 +17,11 @@ export async function PATCH(request, { params }) {
     const body = await request.json()
     const { name, password } = body
 
-    const validationData = { name, password }
-
-    const validatedFields = UserUpdateSchema.safeParse(validationData)
+    const validatedFields = UserUpdateSchema.safeParse({ name, password })
 
     if (!validatedFields.success) {
       return Response.json(
-        { errors: validatedFields.error.flatten().fieldErrors },
+        { message: validatedFields.error.flatten().fieldErrors },
         { status: 400 }
       )
     }
@@ -43,12 +41,43 @@ export async function PATCH(request, { params }) {
       return Response.json({ message: 'Użytkownik nie znaleziony' }, { status: 404 })
     }
 
-    return Response.json({ message: 'Dane zaktualizowane pomyślnie' }, { status: 200 })
+    return Response.json({ message: 'Dane pomyślnie zaktualizowane' }, { status: 200 })
   } catch (error) {
     console.error('PATCH error:', error)
+
+    if (error.code === 11000) {
+      return Response.json(
+        { message: 'Nazwa użytkownika jest już zajęta' },
+        { status: 409 }
+      )
+    }
+
     return Response.json(
       { message: 'Błąd serwera podczas aktualizacji' },
       { status: 500 }
     )
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    await connectToDB()
+    const { id } = await params
+    const session = await verifySession()
+
+    if (!session) {
+      return Response.json({ message: 'Brak dostępu do tej operacji' }, { status: 403 })
+    }
+
+    const deletedUser = await User.findByIdAndDelete(id)
+
+    if (!deletedUser) {
+      return Response.json({ message: 'Użytkownik nie znaleziony' }, { status: 404 })
+    }
+
+    return Response.json({ message: 'Użytkownik usunięty pomyślnie' }, { status: 200 })
+  } catch (error) {
+    console.error('DELETE error:', error)
+    return Response.json({ message: 'Błąd serwera podczas usuwania' }, { status: 500 })
   }
 }

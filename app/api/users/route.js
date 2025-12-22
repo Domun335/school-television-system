@@ -6,7 +6,7 @@ import { verifySession } from '@/app/auth/session'
 export async function GET() {
   const session = await verifySession()
   if (!session) {
-    return NextResponse.json({ error: 'Brak dostępu' }, { status: 401 })
+    return NextResponse.json({ message: 'Brak dostępu' }, { status: 401 })
   }
 
   await connectToDB()

@@ -75,7 +75,11 @@ export default function Login() {
               </Field>
 
               <div className="flex flex-col gap-3">
-                <Button disabled={isPending} type="submit" className="w-full">
+                <Button
+                  disabled={isPending}
+                  type="submit"
+                  className="w-full cursor-pointer"
+                >
                   {isPending && <Spinner />}
                   {isPending ? 'Logowanie...' : 'Zaloguj'}
                 </Button>

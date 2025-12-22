@@ -21,8 +21,6 @@ export default function FirstSignup() {
   const [state, action, isPending] = useActionState(signup, undefined)
   const [showPassword, setShowPassword] = useState(false)
 
-  console.log(state)
-
   return (
     <main className="w-full h-screen flex items-center justify-center">
       <Card className="w-full max-w-sm">
