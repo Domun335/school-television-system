@@ -60,7 +60,7 @@ export default function AppSidebar({ ...props }) {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium">School TV System</span>
-                  <span className="">v0.5.0</span>
+                  <span className="">v0.6.0</span>
                 </div>
               </Link>
             </SidebarMenuButton>
