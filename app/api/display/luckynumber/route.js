@@ -14,7 +14,7 @@ export async function POST(request) {
   if (luckynumber < 0 || luckynumber > 99 || Number.isNaN(luckynumber)) {
     return Response.json(
       { message: 'Wprowadź liczbe w zakresie od 0 do 99' },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
@@ -38,6 +38,6 @@ export async function POST(request) {
     return Response.json({ message: 'Dane pomyślnie zaktualizowane' }, { status: 200 })
   } catch (err) {
     console.error('Update luckynumber error:', err)
-    return Response.json({ success: false, message: 'Błąd zapisu' }, { status: 500 })
+    return Response.json({ message: 'Błąd zapisu' }, { status: 500 })
   }
 }

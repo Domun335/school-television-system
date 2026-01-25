@@ -19,7 +19,7 @@ export default function Users() {
 
   return (
     <>
-      <main className="container mx-auto px-4 max-w-4xl">
+      <main className="container mx-auto px-4 max-w-5xl">
         <header className="flex items-center justify-between">
           <h1 className="text-2xl my-6 font-bold">Zarządzaj użytkownikami</h1>
 

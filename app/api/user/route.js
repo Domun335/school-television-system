@@ -44,7 +44,7 @@ export async function POST(request) {
   if (!validatedFields.success) {
     return Response.json(
       { message: validatedFields.error.flatten().fieldErrors },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
@@ -54,7 +54,7 @@ export async function POST(request) {
   if (existingUser) {
     return Response.json(
       { message: 'Użytkownik z podaną nazwą już istnieje. Użyj innej nazwy.' },
-      { status: 409 }
+      { status: 409 },
     )
   }
 
@@ -73,7 +73,7 @@ export async function POST(request) {
     console.error('POST error:', error)
     return Response.json(
       { message: 'Błąd serwera podczas tworzenia użytkownika' },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

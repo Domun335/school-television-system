@@ -81,7 +81,7 @@ export function DataTable({ columns, data }) {
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
         >
-          Previous
+          Poprzedni
         </Button>
         <Button
           variant="outline"
@@ -89,7 +89,7 @@ export function DataTable({ columns, data }) {
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
         >
-          Next
+          Następny
         </Button>
       </div>
     </div>

@@ -31,6 +31,6 @@ export async function POST(request) {
     return Response.json({ message: 'Dane pomyślnie zaktualizowane' }, { status: 200 })
   } catch (err) {
     console.error('Update presentation error:', err)
-    return Response.json({ success: false, message: 'Błąd zapisu' }, { status: 500 })
+    return Response.json({ message: 'Błąd zapisu' }, { status: 500 })
   }
 }

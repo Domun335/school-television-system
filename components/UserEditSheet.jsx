@@ -11,10 +11,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 import useSWRMutation from 'swr/mutation'
 import { mutator } from '@/lib/helpers'
@@ -61,61 +61,62 @@ export default function UserEditSheet({ open, setOpen, data, mutate }) {
             Wprowadź zmiany w odpowiednie pola. Zapisz po dokonanych zmianach.
           </SheetDescription>
         </SheetHeader>
+
         <div className="grid flex-1 auto-rows-min gap-6 px-4">
-          <div className="grid gap-3">
-            <Label htmlFor="name">Nazwa</Label>
-            <Input
-              id="name"
-              placeholder="Nazwa użytkownika"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={isMutating}
-              aria-invalid={error}
-            />
-            {error && (
-              <div className="text-sm text-red-500">
-                {error?.name?.map((n, i) => (
-                  <p key={i}>{n}</p>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="grid gap-3">
-            <Label htmlFor="password">Hasło</Label>
-            <div className="relative">
+          <Field>
+            <FieldLabel>Nazwa</FieldLabel>
+            <FieldContent>
               <Input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Ustaw nowe hasło"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                id="name"
+                placeholder="Nazwa użytkownika"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 disabled={isMutating}
-                className="pr-8"
-                aria-invalid={error}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </Button>
-            </div>
-            {error && (
-              <div className="text-sm text-red-500">
-                {error?.password?.map((p, i) => (
-                  <p key={i}>{p}</p>
+              <FieldError>
+                {error?.name?.map((msg, i) => (
+                  <p key={i}>{msg}</p>
                 ))}
+              </FieldError>
+            </FieldContent>
+          </Field>
+
+          <Field>
+            <FieldLabel>Hasło</FieldLabel>
+            <FieldContent>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Ustaw nowe hasło"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={isMutating}
+                  className="pr-8"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </Button>
               </div>
-            )}
-          </div>
+              <FieldError>
+                {error?.password?.map((msg, i) => (
+                  <p key={i}>{msg}</p>
+                ))}
+              </FieldError>
+            </FieldContent>
+          </Field>
 
           {error && !error.name && !error.password && (
             <p className="text-sm text-red-500 col-span-full">{error}</p>
           )}
         </div>
+
         <SheetFooter>
           <Button onClick={handleSubmit} disabled={isMutating}>
             {isMutating && <Spinner />}
