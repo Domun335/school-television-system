@@ -26,13 +26,13 @@ export async function GET() {
   }
 
   return Response.json(
-    displays.map((display) => ({
-      id: display._id,
-      additionalContentType: display.additionalContentType,
-      presentationId: display.presentationId,
-      luckynumber: display.luckynumber,
-      tiktokLink: display.tiktokLink,
-      instagramLink: display.instagramLink,
-    }))
+    displays.map((item) => ({
+      id: item._id,
+      additionalContentType: item.additionalContentType,
+      presentationId: item.presentationId,
+      luckynumber: item.luckynumber,
+      tiktokLink: item.tiktokLink,
+      instagramLink: item.instagramLink,
+    })),
   )
 }

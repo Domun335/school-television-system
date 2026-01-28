@@ -13,3 +13,25 @@ export const NewsSchema = z.object({
   title: CreateTextSchema('Tytuł', 50),
   content: CreateTextSchema('Treść', 500),
 })
+
+export const SubstitutionSchema = z.object({
+  className: CreateTextSchema('Klasa', 25),
+  teacher: CreateTextSchema('Nauczyciel', 50),
+  subject: CreateTextSchema('Przedmiot', 100),
+  replacement: CreateTextSchema('Zastępowany przedmiot', 100),
+  room: z
+    .string()
+    .min(2, { message: 'Sala musi mieć co najmniej 2 znaki.' })
+    .max(25, { message: 'Sala musi mieć maksymalnie 25 znaków.' })
+    .trim(),
+  startTime: z
+    .string()
+    .min(2, { message: 'Godzina rozpoczęcia musi mieć co najmniej 2 znaki.' })
+    .max(25, { message: 'Godzina rozpoczęcia musi mieć maksymalnie 25 znaków.' })
+    .trim(),
+  endTime: z
+    .string()
+    .min(2, { message: 'Godzina zakończenia musi mieć co najmniej 2 znaki.' })
+    .max(25, { message: 'Godzina zakończenia musi mieć maksymalnie 25 znaków.' })
+    .trim(),
+})

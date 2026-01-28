@@ -14,10 +14,10 @@ export async function GET() {
 
   if (!users || users.length === 0) return NextResponse.json([])
 
-  const result = users.map((u) => ({
-    id: u._id,
-    name: u.name,
-    createdAt: u.createdAt.toLocaleString('pl-PL', {
+  const result = users.map((item) => ({
+    id: item._id,
+    name: item.name,
+    createdAt: item.createdAt.toLocaleString('pl-PL', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

@@ -1,0 +1,81 @@
+import { SubstitutionSchema } from '@/app/api/definitions'
+import { Substitution } from '@/lib/models/substitution'
+import { verifySession } from '@/app/auth/session'
+import { connectToDB } from '@/lib/mongoose'
+
+export async function PATCH(request, { params }) {
+  try {
+    await connectToDB()
+    const { id } = await params
+    const session = await verifySession()
+
+    if (!session) {
+      return Response.json({ message: 'Brak dostępu do tej operacji' }, { status: 403 })
+    }
+
+    const body = await request.json()
+    const { className, teacher, subject, replacement, room, startTime, endTime } = body
+
+    const validatedFields = SubstitutionSchema.safeParse({
+      className,
+      teacher,
+      subject,
+      replacement,
+      room,
+      startTime,
+      endTime,
+    })
+
+    if (!validatedFields.success) {
+      return Response.json(
+        { message: validatedFields.error.flatten().fieldErrors },
+        { status: 400 },
+      )
+    }
+
+    const updatedSubstitution = await Substitution.findByIdAndUpdate(
+      id,
+      validatedFields.data,
+      {
+        new: true,
+        runValidators: true,
+      },
+    )
+
+    if (!updatedSubstitution) {
+      return Response.json({ message: 'Zastępstwo nie znalezione' }, { status: 404 })
+    }
+
+    return Response.json({ message: 'Dane pomyślnie zaktualizowane' }, { status: 200 })
+  } catch (error) {
+    console.error('PATCH error:', error)
+
+    return Response.json(
+      { message: 'Błąd serwera podczas aktualizacji' },
+      { status: 500 },
+    )
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    await connectToDB()
+    const { id } = await params
+    const session = await verifySession()
+
+    if (!session) {
+      return Response.json({ message: 'Brak dostępu do tej operacji' }, { status: 403 })
+    }
+
+    const deletedSubstitution = await Substitution.findByIdAndDelete(id)
+
+    if (!deletedSubstitution) {
+      return Response.json({ message: 'Zastępstwo nie znalezione' }, { status: 404 })
+    }
+
+    return Response.json({ message: 'Zastępstwo usunięte pomyślnie' }, { status: 200 })
+  } catch (error) {
+    console.error('DELETE error:', error)
+    return Response.json({ message: 'Błąd serwera podczas usuwania' }, { status: 500 })
+  }
+}
