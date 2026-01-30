@@ -3,54 +3,12 @@
 import { NotebookText } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
-const SUBSTITUTIONS = [
-  {
-    id: 1,
-    class: '1A',
-    teacher: 'Pan Kowalski',
-    subject: 'Matematyka',
-    replacement: 'Pani Nowak',
-    room: '105',
-    startTime: '08:55',
-    endTime: '09:40',
-  },
-  {
-    id: 2,
-    class: '2B',
-    teacher: 'Pan Lewandowski',
-    subject: 'Fizyka',
-    replacement: 'Zastępstwo odwołane',
-    startTime: '10:55',
-    endTime: '11:40',
-  },
-  {
-    id: 3,
-    class: '3C',
-    teacher: 'Pani Kamińska',
-    subject: 'Język angielski',
-    replacement: 'Pan Sosnowski',
-    room: '203',
-    startTime: '11:50',
-    endTime: '12:35',
-  },
-  {
-    id: 4,
-    class: '1D',
-    teacher: 'Pan Michalski',
-    subject: 'Historia',
-    replacement: 'Pani Zielińska',
-    room: '104',
-    startTime: '12:45',
-    endTime: '13:30',
-  },
-]
-
-export default function SubstitutionsList() {
+export default function SubstitutionsList({ data }) {
   const [substitutions, setSubstitutions] = useState([])
   const [displayIndex, setDisplayIndex] = useState(0)
 
   useEffect(() => {
-    setSubstitutions(SUBSTITUTIONS)
+    setSubstitutions(data)
   }, [])
 
   useEffect(() => {

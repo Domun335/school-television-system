@@ -22,12 +22,24 @@ const data = {
       title: 'Zarządzanie Trescią',
       items: [
         {
+          title: 'Panel główny',
+          url: '/adminpanel',
+        },
+        {
           title: 'Prezentacja',
           url: '/adminpanel/presentation',
         },
         {
+          title: 'Ogłoszenia',
+          url: '/adminpanel/announcement',
+        },
+        {
           title: 'Zastępstwa',
           url: '/adminpanel/substitutions',
+        },
+        {
+          title: 'Pasek Informacyjny',
+          url: '/adminpanel/newsticker',
         },
       ],
     },
@@ -35,12 +47,16 @@ const data = {
       title: 'Dodatkowe Opcje',
       items: [
         {
-          title: 'Pasek Informacyjny',
-          url: '/adminpanel/newsticker',
-        },
-        {
           title: 'Szczęśliwy Numerek',
           url: '/adminpanel/luckynumber',
+        },
+        {
+          title: 'Instagram',
+          url: '/adminpanel/instagram',
+        },
+        {
+          title: 'Tiktok',
+          url: '/adminpanel/tiktok',
         },
       ],
     },
@@ -60,7 +76,7 @@ export default function AppSidebar({ ...props }) {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium">School TV System</span>
-                  <span className="">v0.8.0</span>
+                  <span className="">v0.9.0</span>
                 </div>
               </Link>
             </SidebarMenuButton>

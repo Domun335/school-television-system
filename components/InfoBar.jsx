@@ -2,10 +2,8 @@
 
 import { useState, useEffect } from 'react'
 
-export default function InfoBar() {
+export default function InfoBar({ luckyNumber }) {
   const [date, setDate] = useState(() => new Date())
-
-  const luckyNumber = 31
 
   useEffect(() => {
     const interval = setInterval(() => {

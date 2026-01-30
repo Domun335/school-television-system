@@ -14,6 +14,11 @@ export const NewsSchema = z.object({
   content: CreateTextSchema('Treść', 500),
 })
 
+export const AnnouncementSchema = z.object({
+  title: CreateTextSchema('Tytuł', 50),
+  content: CreateTextSchema('Treść', 1000),
+})
+
 export const SubstitutionSchema = z.object({
   className: CreateTextSchema('Klasa', 25),
   teacher: CreateTextSchema('Nauczyciel', 50),

@@ -1,0 +1,108 @@
+'use client'
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+import useSWRMutation from 'swr/mutation'
+import useSWR from 'swr'
+
+import { mutator, fetcher } from '@/lib/helpers'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+
+export default function AdminTiktok() {
+  const { data: display, isLoading, mutate } = useSWR('/api/display', fetcher)
+  const { trigger, isMutating } = useSWRMutation('/api/display/tiktok', mutator)
+
+  const [tiktokLink, setTiktokLink] = useState('')
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    setTiktokLink(display?.tiktokLink || '')
+  }, [display])
+
+  const handleSubmit = async () => {
+    const res = await trigger({
+      id: undefined,
+      data: { tiktokLink },
+      method: 'POST',
+    })
+
+    const resData = await res.json()
+
+    if (!res.ok) {
+      setError(resData?.message || 'Coś poszło nie tak')
+      return
+    }
+
+    toast.success(resData.message)
+    setError(null)
+    await mutate()
+  }
+
+  const restoreData = () => {
+    setTiktokLink(display?.tiktokLink || '')
+    setError(null)
+  }
+
+  if (isLoading) return <Spinner />
+
+  return (
+    <main className="min-h-[70vh] flex items-center justify-center px-4">
+      <Card className="w-full max-w-md rounded-2xl shadow-lg">
+        <CardHeader className="space-y-1 text-center">
+          <CardTitle className="text-2xl font-semibold">Link do Tiktoka</CardTitle>
+          <CardDescription className="text-sm">
+            Podaj link do danego filmu na Tiktoku. Po zatwierdzeniu zmian, link zostanie
+            zmieniony
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="pt-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="tiktokLink" className="text-sm font-medium">
+              Link do Tiktoka
+            </Label>
+
+            <Input
+              id="tiktokLink"
+              value={tiktokLink}
+              onChange={(e) => setTiktokLink(e.target.value)}
+              disabled={isMutating}
+              aria-invalid={!!error}
+              className="h-11 text-base"
+            />
+
+            {error && <p className="text-xs text-red-500 animate-in fade-in">{error}</p>}
+          </div>
+        </CardContent>
+
+        <CardFooter className="flex gap-3">
+          <Button className="flex-1 gap-2" onClick={handleSubmit} disabled={isMutating}>
+            {isMutating && <Spinner className="h-4 w-4" />}
+            {isMutating ? 'Zapisywanie…' : 'Ustaw'}
+          </Button>
+
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={restoreData}
+            disabled={isMutating}
+          >
+            Anuluj
+          </Button>
+        </CardFooter>
+      </Card>
+    </main>
+  )
+}
