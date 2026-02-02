@@ -22,14 +22,13 @@ export async function POST(request) {
 
   const display = await Display.findOne()
     .sort({ _id: -1 })
-    .select('additionalContentType presentationId tiktokLink instagramLink')
+    .select('additionalContentType presentationId instagramLink')
     .lean()
 
   const newDisplay = new Display({
     additionalContentType: display.additionalContentType,
     presentationId: display.presentationId,
     luckynumber: luckynumber,
-    tiktokLink: display.tiktokLink,
     instagramLink: display.instagramLink,
   })
 

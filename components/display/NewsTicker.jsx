@@ -4,7 +4,7 @@ export default function NewsTicker({ data }) {
   return (
     <div className="bg-linear-to-r from-gray-900 via-gray-800 to-gray-900 border-y border-gray-700 py-2 overflow-hidden text-lg">
       <div className="flex animate-scroll-infinite">
-        {data.map((item, idx) => (
+        {data?.map((item, idx) => (
           <div
             key={`first-${item.id}-${idx}`}
             className="inline-flex items-center gap-2 text-gray-300 whitespace-nowrap px-4"
@@ -16,7 +16,7 @@ export default function NewsTicker({ data }) {
           </div>
         ))}
 
-        {data.map((item, idx) => (
+        {data?.map((item, idx) => (
           <div
             key={`second-${item.id}-${idx}`}
             className="inline-flex items-center gap-2 text-gray-300 whitespace-nowrap px-4"
@@ -28,7 +28,7 @@ export default function NewsTicker({ data }) {
           </div>
         ))}
 
-        {data.map((item, idx) => (
+        {data?.map((item, idx) => (
           <div
             key={`third-${item.id}-${idx}`}
             className="inline-flex items-center gap-2 text-gray-300 whitespace-nowrap px-4"

@@ -1,9 +1,10 @@
 'use client'
 
 import { NotebookText } from 'lucide-react'
+
 import { useState, useEffect } from 'react'
 
-export default function SubstitutionsList({ data }) {
+export default function Substitutions({ data }) {
   const [substitutions, setSubstitutions] = useState([])
   const [displayIndex, setDisplayIndex] = useState(0)
 
@@ -24,7 +25,7 @@ export default function SubstitutionsList({ data }) {
   const nextIndex = (displayIndex + 1) % substitutions.length
 
   return (
-    <div className="p-4 flex flex-col gap-3 h-full min-w-110">
+    <section className="p-4 flex flex-col gap-3 h-full min-w-110">
       <div className="flex justify-between bg-linear-to-r from-[#ffc020] via-amber-500 to-orange-500 rounded-lg p-4 shadow-lg border-l-4 border-yellow-300">
         <h2 className="flex items-center gap-2 text-gray-900 text-2xl font-bold drop-shadow-sm">
           <NotebookText className="text-gray-900" /> Zastępstwa
@@ -100,6 +101,6 @@ export default function SubstitutionsList({ data }) {
           />
         ))}
       </div>
-    </div>
+    </section>
   )
 }

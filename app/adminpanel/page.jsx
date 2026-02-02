@@ -7,8 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 
+import Display from '@/components/display/display'
 import { mutator, fetcher } from '@/lib/helpers'
 import { useState, useEffect } from 'react'
 import useSWRMutation from 'swr/mutation'
@@ -56,6 +58,8 @@ export default function AdminPanel() {
     }
   }
 
+  if (isLoading) return <Spinner />
+
   return (
     <main className="space-y-6 p-6">
       <header>
@@ -74,7 +78,6 @@ export default function AdminPanel() {
               <SelectItem value="none">Brak</SelectItem>
               <SelectItem value="announcement">Ogłoszenia</SelectItem>
               <SelectItem value="substitutions">Zastępstwa</SelectItem>
-              <SelectItem value="tiktok">TikTok</SelectItem>
               <SelectItem value="instagram">Instagram</SelectItem>
             </SelectContent>
           </Select>

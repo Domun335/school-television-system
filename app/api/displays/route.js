@@ -11,7 +11,7 @@ export async function GET() {
   await connectToDB()
 
   const displays = await Display.find()
-    .select('additionalContentType presentationId luckynumber tiktokLink instagramLink')
+    .select('additionalContentType presentationId luckynumber instagramLink')
     .lean()
 
   if (displays.length === 0) {
@@ -19,7 +19,6 @@ export async function GET() {
       additionalContentType: 'none',
       presentationId: null,
       luckynumber: 0,
-      tiktokLink: null,
       instagramLink: null,
     })
     await defaultDisplay.save()
@@ -31,7 +30,6 @@ export async function GET() {
       additionalContentType: item.additionalContentType,
       presentationId: item.presentationId,
       luckynumber: item.luckynumber,
-      tiktokLink: item.tiktokLink,
       instagramLink: item.instagramLink,
     })),
   )
