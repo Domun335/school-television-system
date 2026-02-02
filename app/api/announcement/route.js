@@ -4,11 +4,6 @@ import { verifySession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 
 export async function GET() {
-  const session = await verifySession()
-  if (!session) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
   await connectToDB()
 
   const announcement = await Announcement.find().select('title content createdAt').lean()
