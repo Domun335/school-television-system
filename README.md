@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# 📺 System Telewizji Szkolnej
 
-## Getting Started
+System zarządzania treścią dla szkolnej telewizji wewnętrznej — aplikacja webowa zbudowana w technologii Next.js, umożliwiająca wyświetlanie ogłoszeń, harmonogramów i innych materiałów na ekranach w placówce szkolnej.
 
-First, run the development server:
+🌐 **Demo:** [school-television-system.vercel.app](https://school-television-system.vercel.app)
 
+---
+
+## 📖 Opis projektu
+
+System Telewizji Szkolnej to aplikacja webowa przeznaczona do zarządzania i wyświetlania treści na ekranach informacyjnych w środowisku szkolnym. Projekt oparty jest na frameworku **Next.js** z wykorzystaniem App Router, komponentów React oraz warstwy proxy do komunikacji z zewnętrznymi źródłami danych.
+
+Architektura aplikacji obejmuje:
+
+- **`app/`** — routing i strony aplikacji (Next.js App Router)
+- **`components/`** — reużywalne komponenty
+- **`hooks/`** — własne hooki React
+- **`lib/`** — pomocnicze funkcje i konfiguracja
+- **`proxy.js`** — serwer proxy do obsługi zewnętrznych API
+
+---
+
+## ⚙️ Instalacja
+
+### Wymagania wstępne
+
+- **Node.js** w wersji 18.x lub nowszej
+- **npm**, **yarn**, **pnpm** lub **bun**
+
+### Kroki instalacji
+
+1. **Sklonuj repozytorium:**
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Domun335/school-television-system.git
+cd school-television-system
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Zainstaluj zależności:**
+```bash
+npm install
+# lub
+yarn install
+# lub
+pnpm install
+```
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+3. **Skonfiguruj zmienne środowiskowe:**
+```bash
+cp .env.example .env.local
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Uzupełnij plik `.env.local` wymaganymi wartościami zgodnie z komentarzami w `.env.example`.
 
-## Learn More
+4. **Uruchom serwer deweloperski:**
+```bash
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Aplikacja będzie dostępna pod adresem [http://localhost:3000](http://localhost:3000).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🚀 Użycie
 
-## Deploy on Vercel
+### Tryb deweloperski
+```bash
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Budowanie wersji produkcyjnej
+```bash
+npm run build
+npm run start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## ✨ Funkcje
+
+- 🖥️ **Wyświetlanie treści na ekranach** — prezentacja ogłoszeń, harmonogramów i materiałów informacyjnych
+- ⚡ **Architektura Next.js App Router** — wydajny routing po stronie serwera i klienta
+- 🧩 **Komponenty shadcn/ui** — spójny i profesjonalny interfejs użytkownika
+- 🔁 **Serwer proxy** — bezpieczna komunikacja z zewnętrznymi API i źródłami danych
+- 📱 **Responsywny interfejs** — obsługa różnych rozdzielczości ekranów
+- 🔧 **Własne hooki React** — modułowa logika biznesowa w katalogu `hooks/`
+
+---
+
+## 🛠️ Stack technologiczny
+
+| Technologia | Wersja |
+|---|---|
+| Next.js | 14+ (App Router) |
+| React | 18+ |
+| JavaScript | ES2022+ |
+| CSS | Tailwind CSS |
+| shadcn/ui | najnowsza |
+
+---
+
+## 📄 Licencja
+
+Projekt nie posiada zdefiniowanej licencji. Wszelkie prawa zastrzeżone © 2026 Domun335.
+
+---
+
+*Repozytorium: [github.com/Domun335/school-television-system](https://github.com/Domun335/school-television-system)*
