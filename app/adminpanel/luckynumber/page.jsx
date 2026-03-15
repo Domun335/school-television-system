@@ -22,24 +22,24 @@ import { toast } from 'sonner'
 
 export default function AdminLuckyNumber() {
   const { data: display, isLoading, mutate } = useSWR('/api/display', fetcher)
-  const { trigger, isMutating } = useSWRMutation('/api/display/luckynumber', mutator)
+  const { trigger, isMutating } = useSWRMutation('/api/display/luckyNumber', mutator)
 
-  const [luckynumber, setLuckyNumber] = useState('')
+  const [luckyNumber, setLuckyNumber] = useState('')
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (display?.luckynumber !== undefined) {
-      setLuckyNumber(display.luckynumber.toString())
+    if (display?.luckyNumber !== undefined) {
+      setLuckyNumber(display.luckyNumber.toString())
     }
   }, [display])
 
   const handleSubmit = async () => {
-    const value = Number(luckynumber)
+    const value = Number(luckyNumber)
 
     const res = await trigger({
       id: undefined,
-      data: { luckynumber: value },
-      method: 'POST',
+      data: { luckyNumber: value },
+      method: 'PATCH',
     })
 
     const resData = await res.json()
@@ -55,8 +55,8 @@ export default function AdminLuckyNumber() {
   }
 
   const restoreData = () => {
-    if (display?.luckynumber !== undefined) {
-      setLuckyNumber(display.luckynumber.toString())
+    if (display?.luckyNumber !== undefined) {
+      setLuckyNumber(display.luckyNumber.toString())
       setError(null)
     }
   }
@@ -76,14 +76,14 @@ export default function AdminLuckyNumber() {
 
         <CardContent className="pt-2">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="luckynumber" className="text-sm font-medium">
+            <Label htmlFor="luckyNumber" className="text-sm font-medium">
               Szczęśliwy numerek
             </Label>
 
             <Input
-              id="luckynumber"
+              id="luckyNumber"
               type="number"
-              value={luckynumber}
+              value={luckyNumber}
               onChange={(e) => setLuckyNumber(e.target.value)}
               disabled={isMutating}
               aria-invalid={!!error}

@@ -1,5 +1,11 @@
-import Display from '@/components/display/display'
+import Display from '@/components/display/Display'
+import AutorTag from '@/components/AutorTag'
 
 export default function Home() {
-  return <Display />
+  return (
+    <>
+      <AutorTag />
+      <Display />
+    </>
+  )
 }

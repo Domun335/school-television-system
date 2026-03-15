@@ -1,6 +1,11 @@
 'use client'
 
-export default function NewsTicker({ data }) {
+import { fetcher } from '@/lib/helpers'
+import useSWR from 'swr'
+
+export default function NewsTicker() {
+  const { data } = useSWR('/api/news', fetcher)
+
   return (
     <div className="bg-linear-to-r from-gray-900 via-gray-800 to-gray-900 border-y border-gray-700 py-2 overflow-hidden text-lg">
       <div className="flex animate-scroll-infinite">

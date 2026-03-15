@@ -8,8 +8,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import NewsDeleteDialog from '@/components/NewsDeleteDialog'
-import NewsEditSheet from '@/components/NewsEditSheet'
+import NewsDeleteDialog from '@/components/crud/NewsDeleteDialog'
+import NewsEditSheet from '@/components/crud/NewsEditSheet'
 import { useState } from 'react'
 
 export default function Actions({ data, mutate }) {

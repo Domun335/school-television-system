@@ -9,6 +9,15 @@ const CreateTextSchema = (name, maxLength) => {
     .trim()
 }
 
+export const IframeSchema = z.object({
+  src: z.string().url('Nieprawidłowy URL iframe').or(z.literal('')),
+  style: z
+    .string()
+    .max(500, 'Style może mieć maksymalnie 500 znaków')
+    .optional()
+    .default(''),
+})
+
 export const NewsSchema = z.object({
   title: CreateTextSchema('Tytuł', 50),
   content: CreateTextSchema('Treść', 500),
