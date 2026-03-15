@@ -8,8 +8,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import UserDeleteDialog from '@/components/UserDeleteDialog'
-import UserEditSheet from '@/components/UserEditSheet'
+import UserDeleteDialog from '@/components/crud/UserDeleteDialog'
+import UserEditSheet from '@/components/crud/UserEditSheet'
 import { useState } from 'react'
 
 export default function Actions({ data, mutate }) {

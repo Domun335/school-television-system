@@ -3,7 +3,7 @@
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 
-import UserCreateSheet from '@/components/UserCreateSheet'
+import UserCreateSheet from '@/components/crud/UserCreateSheet'
 import { DataTable } from './data-table'
 import { fetcher } from '@/lib/helpers'
 import { columns } from './columns'

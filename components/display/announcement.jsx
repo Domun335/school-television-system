@@ -1,27 +1,35 @@
 'use client'
 
 import { Megaphone } from 'lucide-react'
-import { useState, useEffect } from 'react'
 
-export default function Announcements({ data }) {
-  const [announcements, setAnnouncements] = useState([])
+import { Spinner } from '@/components/ui/spinner'
+
+import { useState, useEffect } from 'react'
+import { fetcher } from '@/lib/helpers'
+import useSWR from 'swr'
+
+export default function Announcements() {
+  const { data, isLoading } = useSWR('/api/announcement', fetcher)
+  const announcements = data || []
+
   const [displayIndex, setDisplayIndex] = useState(0)
 
   useEffect(() => {
-    setAnnouncements(data)
-  }, [data])
+    if (announcements.length <= 1) return
 
-  useEffect(() => {
     const interval = setInterval(() => {
-      setDisplayIndex((prev) => (prev + 1) % (announcements.length || 1))
+      setDisplayIndex((prev) => (prev + 1) % announcements.length)
     }, 8000)
+
     return () => clearInterval(interval)
   }, [announcements.length])
 
+  if (isLoading) return <Spinner />
   if (announcements.length === 0) return null
 
   const current = announcements[displayIndex]
   const nextIndex = (displayIndex + 1) % announcements.length
+  const nextAnnouncement = announcements[nextIndex]
 
   return (
     <section className="p-4 flex flex-col gap-3 h-full min-w-110 max-w-md mx-auto">
@@ -34,32 +42,34 @@ export default function Announcements({ data }) {
         </p>
       </div>
 
-      <div className="bg-linear-to-br from-gray-800 to-gray-900 rounded-lg p-6 shadow-xl flex-1 border-2 border-[#ffc020]/40 hover:border-[#ffc020] transition-all hover:shadow-[#ffc020]/20 hover:shadow-2xl overflow-hidden">
+      <div className="bg-linear-to-br from-gray-800 to-gray-900 rounded-lg p-6 flex-1 border-2 border-[#ffc020] shadow-[#ffc020]/20 shadow-2xl overflow-hidden">
         <div className="space-y-4 h-full flex flex-col">
           <div>
             <p className="text-gray-400 text-xs uppercase mb-1">Tytuł</p>
             <h3 className="text-2xl font-bold text-[#ffc020] drop-shadow-lg line-clamp-2">
-              {current.title}
+              {current?.title}
             </h3>
           </div>
 
           <div className="pt-3 border-t border-gray-700/50 flex-1 flex flex-col">
             <p className="text-gray-400 text-xs uppercase mb-2">Treść</p>
             <p className="text-lg text-gray-100 flex-1 overflow-y-auto hyphens-auto max-w-prose leading-relaxed">
-              {current.content}
+              {current?.content}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="bg-gray-900/80 rounded-lg p-3 border border-gray-700/70 backdrop-blur-sm">
-        <p className="text-gray-500 text-xs uppercase tracking-widest mb-2">Następnie</p>
-        <p className="text-sm text-gray-300 truncate line-clamp-1 max-w-full">
-          <span className="font-bold text-[#ffc020]">
-            {announcements[nextIndex].title}
-          </span>
-        </p>
-      </div>
+      {announcements.length > 1 && (
+        <div className="bg-gray-900/80 rounded-lg p-3 border border-gray-700/70 backdrop-blur-sm">
+          <p className="text-gray-500 text-xs uppercase tracking-widest mb-2">
+            Następnie
+          </p>
+          <p className="text-sm text-gray-300 truncate line-clamp-1 max-w-full">
+            <span className="font-bold text-[#ffc020]">{nextAnnouncement?.title}</span>
+          </p>
+        </div>
+      )}
 
       <div className="flex gap-2 mt-auto">
         {announcements.map((_, idx) => (

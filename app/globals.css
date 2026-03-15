@@ -138,3 +138,9 @@
 .animate-scroll-infinite:hover {
   animation-play-state: paused;
 }
+
+.AutorTag {
+  color: #202020 !important;
+  font-weight: bold;
+  font-size: 14px !important;
+}

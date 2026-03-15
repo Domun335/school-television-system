@@ -26,8 +26,8 @@ const data = {
           url: '/adminpanel',
         },
         {
-          title: 'Prezentacja',
-          url: '/adminpanel/presentation',
+          title: 'Treść centralna',
+          url: '/adminpanel/centerContent',
         },
         {
           title: 'Ogłoszenia',
@@ -36,6 +36,10 @@ const data = {
         {
           title: 'Zastępstwa',
           url: '/adminpanel/substitutions',
+        },
+        {
+          title: 'Galeria',
+          url: '/adminpanel/gallery',
         },
         {
           title: 'Pasek Informacyjny',
@@ -51,8 +55,8 @@ const data = {
           url: '/adminpanel/luckynumber',
         },
         {
-          title: 'Instagram',
-          url: '/adminpanel/instagram',
+          title: 'Iframe',
+          url: '/adminpanel/iframe',
         },
       ],
     },
@@ -72,7 +76,7 @@ export default function AppSidebar({ ...props }) {
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
                   <span className="font-medium">School TV System</span>
-                  <span className="">v1.0.1</span>
+                  <span className="">v2.0.0 beta</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -102,7 +106,7 @@ export default function AppSidebar({ ...props }) {
         <UserSidebar />
 
         <Link
-          href="https://github.com/Domun335/school-television-system"
+          href="https://github.com/Domun335"
           target="_blank"
           className="text-xs text-center mt-2"
         >

@@ -7,10 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Field, FieldLabel, FieldContent } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 
-import Display from '@/components/display/display'
 import { mutator, fetcher } from '@/lib/helpers'
 import { useState, useEffect } from 'react'
 import useSWRMutation from 'swr/mutation'
@@ -19,32 +19,31 @@ import useSWR from 'swr'
 
 export default function AdminPanel() {
   const { data: display, isLoading, mutate } = useSWR('/api/display', fetcher)
-  const { trigger, isMutating } = useSWRMutation(
-    '/api/display/additionalContentType',
-    mutator,
-  )
+  const { trigger, isMutating } = useSWRMutation('/api/display', mutator)
 
-  const [additionalContentType, setAdditionalContentType] = useState('none')
+  const [leftContentType, setLeftContentType] = useState('none')
+  const [centerContentType, setCenterContentType] = useState('none')
+  const [rightContentType, setRightContentType] = useState('none')
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (display?.additionalContentType) {
-      setAdditionalContentType(display.additionalContentType)
-    }
+    setLeftContentType(display?.leftContentType || 'none')
+    setCenterContentType(display?.centerContentType || 'none')
+    setRightContentType(display?.rightContentType || 'none')
   }, [display])
 
   const handleSubmit = async () => {
     try {
       const res = await trigger({
         id: undefined,
-        data: { additionalContentType },
-        method: 'POST',
+        data: { leftContentType, centerContentType, rightContentType },
+        method: 'PATCH',
       })
 
       if (!res.ok) {
         const resData = await res.json()
         setError(resData?.message || 'Coś poszło nie tak')
-        toast.error(resData?.message || 'Błąd ustawiania treści')
+        toast.error(resData?.message || 'Błąd serwera przy ustawianiu treści')
         return
       }
 
@@ -66,29 +65,78 @@ export default function AdminPanel() {
         <h1 className="text-2xl font-bold">Panel Administracyjny</h1>
       </header>
 
-      <div className="space-y-4">
-        <label className="text-sm font-medium">Treść boczna</label>
+      <div className="flex items-center gap-3">
+        <Field>
+          <FieldLabel>Panel Lewy</FieldLabel>
+          <FieldContent>
+            <Select
+              value={leftContentType}
+              onValueChange={setLeftContentType}
+              disabled={isMutating}
+            >
+              <SelectTrigger className="w-50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="none">Brak</SelectItem>
+                <SelectItem value="announcement">Ogłoszenia</SelectItem>
+                <SelectItem value="gallery">Galeria</SelectItem>
+                <SelectItem value="substitutions">Zastępstwa</SelectItem>
+                <SelectItem value="iframe">Iframe</SelectItem>
+              </SelectContent>
+            </Select>
+          </FieldContent>
+        </Field>
 
-        <div className="flex items-center gap-3">
-          <Select value={additionalContentType} onValueChange={setAdditionalContentType}>
-            <SelectTrigger className="w-50">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem value="none">Brak</SelectItem>
-              <SelectItem value="announcement">Ogłoszenia</SelectItem>
-              <SelectItem value="substitutions">Zastępstwa</SelectItem>
-              <SelectItem value="instagram">Instagram</SelectItem>
-            </SelectContent>
-          </Select>
+        <Field>
+          <FieldLabel>Panel Centralny</FieldLabel>
+          <FieldContent>
+            <Select
+              value={centerContentType}
+              onValueChange={setCenterContentType}
+              disabled={isMutating}
+            >
+              <SelectTrigger className="w-50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="none">Brak</SelectItem>
+                <SelectItem value="presentation">Prezentacja</SelectItem>
+                <SelectItem value="image">Obraz</SelectItem>
+                <SelectItem value="video">Film</SelectItem>
+              </SelectContent>
+            </Select>
+          </FieldContent>
+        </Field>
 
-          <Button onClick={handleSubmit} disabled={isMutating} size="sm">
-            {isMutating ? 'Ustawiam...' : 'Ustaw'}
-          </Button>
-        </div>
+        <Field>
+          <FieldLabel>Panel Prawy</FieldLabel>
+          <FieldContent>
+            <Select
+              value={rightContentType}
+              onValueChange={setRightContentType}
+              disabled={isMutating}
+            >
+              <SelectTrigger className="w-50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="none">Brak</SelectItem>
+                <SelectItem value="announcement">Ogłoszenia</SelectItem>
+                <SelectItem value="gallery">Galeria</SelectItem>
+                <SelectItem value="substitutions">Zastępstwa</SelectItem>
+                <SelectItem value="iframe">Iframe</SelectItem>
+              </SelectContent>
+            </Select>
+          </FieldContent>
+        </Field>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
+
+      <Button onClick={handleSubmit} disabled={isMutating} size="sm">
+        {isMutating ? 'Ustawiam...' : 'Ustaw'}
+      </Button>
     </main>
   )
 }
