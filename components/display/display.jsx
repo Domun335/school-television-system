@@ -1,7 +1,7 @@
 'use client'
 
 import Substitutions from '@/components/display/Substitutions'
-import Announcements from '@/components/display/Announcement'
+import Announcements from '@/components/display/announcement'
 import Presentation from '@/components/display/Presentation'
 import NewsTicker from '@/components/display/NewsTicker'
 import ImageView from '@/components/display/ImageView'
