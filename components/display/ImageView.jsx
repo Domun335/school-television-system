@@ -1,24 +1,42 @@
 'use client'
 
 import { Spinner } from '@/components/ui/spinner'
-
 import useSWR from 'swr'
 import { fetcher } from '@/lib/helpers'
-import Image from 'next/image'
 
 export default function ImageView() {
-  const { data, error, isLoading } = useSWR('/api/centerContent?typ=image', fetcher)
+  const { data, error, isLoading } = useSWR(
+    '/api/centerContent?typ=image',
+    fetcher,
+    {
+      refreshInterval: 20000,
+      revalidateOnFocus: true,
+    }
+  )
 
-  if (isLoading) return <Spinner />
-  if (error || !data?.path) return <div className="p-4 text-red-500">Błąd danych.</div>
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-full w-full">
+        <Spinner className="size-8 text-amber-500" />
+      </div>
+    )
+  }
+
+  if (error || !data?.path) {
+    return (
+      <div className="p-8 text-center text-gray-400 bg-gray-900/40 rounded-xl border border-gray-800">
+        Brak aktywnego obrazu. Wgraj plik w panelu administracyjnym.
+      </div>
+    )
+  }
 
   return (
-    <Image
-      src={data.path}
-      alt=""
-      width={500}
-      height={500}
-      className="h-full w-full object-cover"
-    />
+    <div className="h-full w-full flex items-center justify-center overflow-hidden rounded-xl bg-black">
+      <img
+        src={data.path}
+        alt="Widok centralny"
+        className="max-h-full max-w-full object-contain shadow-2xl"
+      />
+    </div>
   )
 }

@@ -28,7 +28,6 @@ import useSWR from 'swr'
 
 export default function UserSidebar() {
   const { isMobile } = useSidebar()
-
   const { data: user, error, isLoading } = useSWR('/api/user', fetcher)
 
   useEffect(() => {
@@ -36,6 +35,9 @@ export default function UserSidebar() {
       toast.error('Nie udało się załadować profilu użytkownika')
     }
   }, [error])
+
+  const isAdmin = user?.role === 'admin'
+  const roleLabel = isAdmin ? 'Administrator' : 'Edytor'
 
   return (
     <SidebarMenu>
@@ -46,19 +48,19 @@ export default function UserSidebar() {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg">
+              <Avatar className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
                 <AvatarFallback className="rounded-lg">
-                  <User2 size={20} />
+                  {user?.name ? user.name.slice(0, 2).toUpperCase() : <User2 size={18} />}
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 {isLoading ? (
-                  <Skeleton className="h-3.5 mb-1 w-35" />
+                  <Skeleton className="h-3.5 mb-1 w-28" />
                 ) : (
                   <span className="truncate font-medium">{user?.name}</span>
                 )}
                 <span className="truncate text-xs text-muted-foreground">
-                  Administrator
+                  {roleLabel}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
@@ -72,21 +74,21 @@ export default function UserSidebar() {
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="h-8 w-8 rounded-lg">
+                <Avatar className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
                   <AvatarFallback className="rounded-lg">
-                    <User2 size={20} />
+                    {user?.name ? user.name.slice(0, 2).toUpperCase() : <User2 size={18} />}
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">
                     {isLoading ? (
-                      <Skeleton className="h-3.5 mb-1 w-25" />
+                      <Skeleton className="h-3.5 mb-1 w-24" />
                     ) : (
-                      <span className="truncate font-medium">{user?.name}</span>
+                      user?.name
                     )}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Administrator
+                    {roleLabel}
                   </span>
                 </div>
               </div>
@@ -94,17 +96,20 @@ export default function UserSidebar() {
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem className="cursor-pointer" asChild>
-              <Link href="/adminpanel/users">
-                <Sparkles />
-                Użytkownicy
-              </Link>
-            </DropdownMenuItem>
+            {isAdmin && (
+              <DropdownMenuItem className="cursor-pointer" asChild>
+                <Link href="/adminpanel/users">
+                  <Sparkles className="size-4 mr-2 text-amber-500" />
+                  Zarządzaj użytkownikami
+                </Link>
+              </DropdownMenuItem>
+            )}
+
             <DropdownMenuItem
               onClick={async () => await logout()}
-              className="cursor-pointer"
+              className="cursor-pointer text-destructive focus:text-destructive"
             >
-              <LogOut />
+              <LogOut className="size-4 mr-2" />
               Wyloguj się
             </DropdownMenuItem>
           </DropdownMenuContent>

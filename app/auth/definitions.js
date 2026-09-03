@@ -11,18 +11,22 @@ const nameSchema = z
   .string()
   .min(1, { message: 'Nazwa nie może być pusta.' })
   .max(50, { message: 'Nazwa nie może być dłuższa niż 50 znaków.' })
+  .trim()
 
 export const UserSchema = z.object({
   name: nameSchema,
   password: passwordSchema,
+  role: z.enum(['admin', 'editor']).default('editor'),
 })
 
 export const UserCreateSchema = z.object({
   name: nameSchema,
   password: passwordSchema,
+  role: z.enum(['admin', 'editor']).optional().default('editor'),
 })
 
 export const UserUpdateSchema = z.object({
   name: nameSchema.optional(),
   password: passwordSchema.optional(),
+  role: z.enum(['admin', 'editor']).optional(),
 })

@@ -132,7 +132,7 @@
 .animate-scroll-infinite {
   display: flex;
   width: max-content;
-  animation: scroll-infinite 45s linear infinite;
+  animation: scroll-infinite var(--ticker-duration, 120s) linear infinite;
 }
 
 .animate-scroll-infinite:hover {

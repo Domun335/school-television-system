@@ -16,6 +16,11 @@ export const columns = (mutate) => [
   {
     accessorKey: 'title',
     header: 'Tytuł',
+    cell: ({ row }) => (
+      <span className="font-medium max-w-[220px] block break-words whitespace-normal">
+        {row.getValue('title')}
+      </span>
+    ),
   },
   {
     accessorKey: 'content',

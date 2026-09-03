@@ -189,7 +189,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             <FieldLabel>Godzina zakończenia</FieldLabel>
             <FieldContent>
               <Input
-                id="className"
+                id="endTime"
                 placeholder="Godzina zakończenia"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
@@ -210,9 +210,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             !error.replacement &&
             !error.room &&
             !error.startTime &&
-            !error.endTime && (
-              <p className="text-sm text-red-500 col-span-full">{error}</p>
-            )}
+            !error.endTime && <p className="text-sm text-red-500 col-span-full">{error}</p>}
         </div>
 
         <SheetFooter>

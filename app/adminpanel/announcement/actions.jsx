@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import AnnouncementDeleteDialog from '@/components/crud/AnnouncementDeleteDialog'
+import GenericDeleteDialog from '@/components/admin/GenericDeleteDialog'
 import AnnouncementEditSheet from '@/components/crud/AnnouncementEditSheet'
 import { useState } from 'react'
 
@@ -30,27 +30,23 @@ export default function Actions({ data, mutate }) {
             <Pencil className="mr-2 h-5 w-5" />
             Edytuj
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setOpenDelete(true)}
-            className="cursor-pointer"
-          >
+          <DropdownMenuItem onClick={() => setOpenDelete(true)} className="cursor-pointer">
             <Trash className="mr-2 h-5 w-5" />
             Usuń
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AnnouncementEditSheet
-        open={openEdit}
-        setOpen={setOpenEdit}
-        data={data}
-        mutate={mutate}
-      />
-      <AnnouncementDeleteDialog
+      <AnnouncementEditSheet open={openEdit} setOpen={setOpenEdit} data={data} mutate={mutate} />
+      <GenericDeleteDialog
         open={openDelete}
         setOpen={setOpenDelete}
         data={data}
         mutate={mutate}
+        endpoint="/api/announcement"
+        title="Czy na pewno usunąć ogłoszenie?"
+        description="Czy na pewno chcesz usunąć ogłoszenie? To działanie jest permanentne i nie da się go cofnąć."
+        itemLabel={data?.title}
       />
     </>
   )

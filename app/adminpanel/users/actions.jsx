@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import UserDeleteDialog from '@/components/crud/UserDeleteDialog'
+import GenericDeleteDialog from '@/components/admin/GenericDeleteDialog'
 import UserEditSheet from '@/components/crud/UserEditSheet'
 import { useState } from 'react'
 
@@ -30,10 +30,7 @@ export default function Actions({ data, mutate }) {
             <Pencil className="mr-2 h-5 w-5" />
             Edytuj
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setOpenDelete(true)}
-            className="cursor-pointer"
-          >
+          <DropdownMenuItem onClick={() => setOpenDelete(true)} className="cursor-pointer">
             <Trash className="mr-2 h-5 w-5" />
             Usuń
           </DropdownMenuItem>
@@ -41,11 +38,15 @@ export default function Actions({ data, mutate }) {
       </DropdownMenu>
 
       <UserEditSheet open={openEdit} setOpen={setOpenEdit} data={data} mutate={mutate} />
-      <UserDeleteDialog
+      <GenericDeleteDialog
         open={openDelete}
         setOpen={setOpenDelete}
         data={data}
         mutate={mutate}
+        endpoint="/api/user"
+        title="Czy na pewno usunąć użytkownika?"
+        description="Czy na pewno chcesz usunąć to konto? Użytkownik straci natychmiast dostęp do panelu administracyjnego."
+        itemLabel={data?.name}
       />
     </>
   )

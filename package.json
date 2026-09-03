@@ -1,6 +1,6 @@
 {
   "name": "school-television-system",
-  "version": "2.0.0 beta",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -23,7 +23,6 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "crypto": "^1.0.1",
     "jose": "^6.1.3",
     "lucide-react": "^0.554.0",
     "mongoose": "^9.1.5",

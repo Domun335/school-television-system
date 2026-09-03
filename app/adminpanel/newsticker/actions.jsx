@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import NewsDeleteDialog from '@/components/crud/NewsDeleteDialog'
+import GenericDeleteDialog from '@/components/admin/GenericDeleteDialog'
 import NewsEditSheet from '@/components/crud/NewsEditSheet'
 import { useState } from 'react'
 
@@ -30,10 +30,7 @@ export default function Actions({ data, mutate }) {
             <Pencil className="mr-2 h-5 w-5" />
             Edytuj
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setOpenDelete(true)}
-            className="cursor-pointer"
-          >
+          <DropdownMenuItem onClick={() => setOpenDelete(true)} className="cursor-pointer">
             <Trash className="mr-2 h-5 w-5" />
             Usuń
           </DropdownMenuItem>
@@ -41,11 +38,15 @@ export default function Actions({ data, mutate }) {
       </DropdownMenu>
 
       <NewsEditSheet open={openEdit} setOpen={setOpenEdit} data={data} mutate={mutate} />
-      <NewsDeleteDialog
+      <GenericDeleteDialog
         open={openDelete}
         setOpen={setOpenDelete}
         data={data}
         mutate={mutate}
+        endpoint="/api/news"
+        title="Czy na pewno usunąć wiadomość?"
+        description="Czy na pewno chcesz usunąć tę wiadomość z paska? To działanie jest permanentne."
+        itemLabel={data?.title}
       />
     </>
   )

@@ -5,13 +5,28 @@ import { User } from '@/lib/models/user'
 import bcrypt from 'bcryptjs'
 import { createSession, deleteSession } from '@/app/auth/session'
 import { UserCreateSchema } from '@/app/auth/definitions'
+import { anyUserExist, invalidateUserCache } from '@/lib/userUtils'
+import { rateLimit } from '@/lib/rateLimit'
+import { logAudit } from '@/lib/models/auditLog'
 
 export async function signup(state, formData) {
   await connectToDB()
 
+  if (await anyUserExist()) {
+    return { message: 'Rejestracja pierwszego użytkownika została już zakończona.' }
+  }
+
+  const name = formData.get('name')
+  const password = formData.get('password')
+
+  const rateCheck = rateLimit(`signup:${name || 'unknown'}`, 10, 60000)
+  if (!rateCheck.success) {
+    return { message: 'Zbyt wiele prób. Odczekaj chwilę.' }
+  }
+
   const validatedFields = UserCreateSchema.safeParse({
-    name: formData.get('name'),
-    password: formData.get('password'),
+    name,
+    password,
   })
 
   if (!validatedFields.success) {
@@ -20,28 +35,38 @@ export async function signup(state, formData) {
     }
   }
 
-  const { name, password } = validatedFields.data
+  const { name: validName, password: validPassword } = validatedFields.data
 
-  const existingUser = await User.findOne({ name })
+  const existingUser = await User.findOne({ name: validName })
   if (existingUser) {
     return { message: 'Użytkownik z podaną nazwą już istnieje. Użyj innej nazwy.' }
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10)
+  const hashedPassword = await bcrypt.hash(validPassword, 10)
 
   const newUser = new User({
-    name,
+    name: validName,
     password: hashedPassword,
+    role: 'admin',
   })
 
   try {
     await newUser.save()
+    invalidateUserCache()
+    await logAudit({
+      userId: newUser._id,
+      userName: validName,
+      action: 'CREATE',
+      resource: 'User',
+      resourceId: newUser._id.toString(),
+      details: `Stworzono administratora: ${validName}`,
+    })
   } catch (error) {
     console.error('Signup error:', error)
     return { message: 'Wystąpił błąd podczas tworzenia konta' }
   }
 
-  await createSession(newUser._id.toString())
+  await createSession(newUser._id.toString(), 'admin')
 }
 
 export async function login(state, formData) {
@@ -50,13 +75,26 @@ export async function login(state, formData) {
   const name = formData.get('name')
   const password = formData.get('password')
 
+  const rateCheck = rateLimit(`login:${name || 'ip'}`, 10, 60000)
+  if (!rateCheck.success) {
+    return { message: 'Zbyt wiele nieudanych prób logowania. Odczekaj minutę.' }
+  }
+
   const user = await User.findOne({ name })
   if (!user) return { message: 'Nieprawidłowe dane logowania.' }
 
   const isPasswordValid = await bcrypt.compare(password, user.password)
   if (!isPasswordValid) return { message: 'Nieprawidłowe hasło.' }
 
-  await createSession(user._id.toString())
+  await logAudit({
+    userId: user._id,
+    userName: user.name,
+    action: 'LOGIN',
+    resource: 'Auth',
+    details: `Użytkownik ${user.name} zalogował się`,
+  })
+
+  await createSession(user._id.toString(), user.role || 'editor')
 }
 
 export async function logout() {

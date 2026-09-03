@@ -1,44 +1,52 @@
 import { UserCreateSchema } from '@/app/auth/definitions'
-import { verifySession, deleteSession } from '@/app/auth/session'
+import { getSession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 import { User } from '@/lib/models/user'
 import bcrypt from 'bcryptjs'
+import { logAudit } from '@/lib/models/auditLog'
 
 export async function GET() {
-  const session = await verifySession()
-  if (!session) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ message: 'Brak dostępu' }, { status: 401 })
   }
 
   await connectToDB()
-  const user = await User.findById(session.userId).select('name').lean()
+  const user = await User.findById(session.userId).select('name role').lean()
 
   if (!user) {
-    deleteSession()
-
     return Response.json({ message: 'Użytkownik nie znaleziony' }, { status: 404 })
   }
 
   return Response.json({
     id: user._id,
     name: user.name,
+    role: user.role || 'editor',
   })
 }
 
 export async function POST(request) {
-  const session = await verifySession()
-  if (!session) {
+  const session = await getSession()
+  if (!session?.userId) {
     return Response.json({ message: 'Brak dostępu' }, { status: 401 })
+  }
+
+  if (session.role !== 'admin') {
+    return Response.json(
+      { message: 'Tylko administrator może tworzyć nowych użytkowników' },
+      { status: 403 },
+    )
   }
 
   await connectToDB()
 
   const body = await request.json()
-  const { name, password } = body
+  const { name, password, role } = body
 
   const validatedFields = UserCreateSchema.safeParse({
     name,
     password,
+    role: role || 'editor',
   })
 
   if (!validatedFields.success) {
@@ -48,7 +56,8 @@ export async function POST(request) {
     )
   }
 
-  const { name: validatedName, password: validatedPassword } = validatedFields.data
+  const { name: validatedName, password: validatedPassword, role: validatedRole } =
+    validatedFields.data
 
   const existingUser = await User.findOne({ name: validatedName })
   if (existingUser) {
@@ -64,13 +73,22 @@ export async function POST(request) {
     const newUser = new User({
       name: validatedName,
       password: hashedPassword,
+      role: validatedRole || 'editor',
     })
 
     await newUser.save()
 
+    await logAudit({
+      userId: session.userId,
+      action: 'CREATE',
+      resource: 'User',
+      resourceId: newUser._id.toString(),
+      details: `Stworzono użytkownika: ${validatedName} z rolą: ${validatedRole}`,
+    })
+
     return Response.json({ message: 'Użytkownik pomyślnie utworzony' }, { status: 201 })
   } catch (error) {
-    console.error('POST error:', error)
+    console.error('User POST error:', error)
     return Response.json(
       { message: 'Błąd serwera podczas tworzenia użytkownika' },
       { status: 500 },

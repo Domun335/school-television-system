@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import GalleryDeleteDialog from '@/components/crud/GalleryDeleteDialog'
+import GenericDeleteDialog from '@/components/admin/GenericDeleteDialog'
 import { useState } from 'react'
 
 export default function Actions({ data, mutate }) {
@@ -24,21 +24,22 @@ export default function Actions({ data, mutate }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem
-            onClick={() => setOpenDelete(true)}
-            className="cursor-pointer"
-          >
+          <DropdownMenuItem onClick={() => setOpenDelete(true)} className="cursor-pointer">
             <Trash className="mr-2 h-5 w-5" />
             Usuń
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <GalleryDeleteDialog
+      <GenericDeleteDialog
         open={openDelete}
         setOpen={setOpenDelete}
         data={data}
         mutate={mutate}
+        endpoint="/api/gallery"
+        title="Czy na pewno usunąć obraz z galerii?"
+        description="Czy na pewno chcesz usunąć ten obraz? Zostanie on trwale usunięty z serwera i nie pojawi się już na tablicy."
+        itemLabel={data?.title || data?.path}
       />
     </>
   )

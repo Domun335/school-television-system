@@ -2,50 +2,64 @@ import { z } from 'zod'
 
 const CreateTextSchema = (name, maxLength) => {
   return z
-    .string()
-    .min(2, { message: `${name} musi mieć co najmniej 2 znaki.` })
-    .max(maxLength, { message: `${name} musi mieć maksymalnie ${maxLength} znaków.` })
-    .regex(/[a-zA-Z]/, { message: `${name} musi zawierać przynajmniej jedną literę.` })
+    .string({ required_error: `${name} jest wymagane.` })
     .trim()
+    .min(1, { message: `${name} nie może być puste.` })
+    .max(maxLength, { message: `${name} może mieć maksymalnie ${maxLength} znaków.` })
 }
 
 export const IframeSchema = z.object({
-  src: z.string().url('Nieprawidłowy URL iframe').or(z.literal('')),
+  src: z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        if (!val) return true
+        try {
+          const url = new URL(val)
+          return url.protocol === 'http:' || url.protocol === 'https:'
+        } catch {
+          return false
+        }
+      },
+      { message: 'Nieprawidłowy adres URL (musi zaczynać się od http:// lub https://)' },
+    )
+    .default(''),
   style: z
     .string()
-    .max(500, 'Style może mieć maksymalnie 500 znaków')
+    .max(500, 'Styl może mieć maksymalnie 500 znaków')
     .optional()
     .default(''),
 })
 
 export const NewsSchema = z.object({
   title: CreateTextSchema('Tytuł', 50),
-  content: CreateTextSchema('Treść', 500),
+  content: CreateTextSchema('Treść', 600),
 })
 
 export const AnnouncementSchema = z.object({
   title: CreateTextSchema('Tytuł', 50),
-  content: CreateTextSchema('Treść', 1000),
+  content: CreateTextSchema('Treść', 600),
 })
 
 export const SubstitutionSchema = z.object({
-  className: CreateTextSchema('Klasa', 25),
-  teacher: CreateTextSchema('Nauczyciel', 50),
-  subject: CreateTextSchema('Przedmiot', 100),
-  replacement: CreateTextSchema('Zastępowany przedmiot', 100),
+  className: CreateTextSchema('Klasa', 30),
+  teacher: CreateTextSchema('Nauczyciel', 70),
+  subject: CreateTextSchema('Przedmiot', 120),
+  replacement: CreateTextSchema('Zastępowany przedmiot', 120),
   room: z
     .string()
-    .min(2, { message: 'Sala musi mieć co najmniej 2 znaki.' })
-    .max(25, { message: 'Sala musi mieć maksymalnie 25 znaków.' })
-    .trim(),
+    .trim()
+    .min(1, { message: 'Sala nie może być pusta.' })
+    .max(30, { message: 'Sala może mieć maksymalnie 30 znaków.' }),
   startTime: z
     .string()
-    .min(2, { message: 'Godzina rozpoczęcia musi mieć co najmniej 2 znaki.' })
-    .max(25, { message: 'Godzina rozpoczęcia musi mieć maksymalnie 25 znaków.' })
-    .trim(),
+    .trim()
+    .min(1, { message: 'Godzina rozpoczęcia nie może być pusta.' })
+    .max(30, { message: 'Godzina rozpoczęcia może mieć maksymalnie 30 znaków.' }),
   endTime: z
     .string()
-    .min(2, { message: 'Godzina zakończenia musi mieć co najmniej 2 znaki.' })
-    .max(25, { message: 'Godzina zakończenia musi mieć maksymalnie 25 znaków.' })
-    .trim(),
+    .trim()
+    .min(1, { message: 'Godzina zakończenia nie może być pusta.' })
+    .max(30, { message: 'Godzina zakończenia może mieć maksymalnie 30 znaków.' }),
 })

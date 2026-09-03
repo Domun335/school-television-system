@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 
-import SubstitutionDeleteDialog from '@/components/crud/SubstitutionDeleteDialog'
+import GenericDeleteDialog from '@/components/admin/GenericDeleteDialog'
 import SubstitutionEditSheet from '@/components/crud/SubstitutionEditSheet'
 import { useState } from 'react'
 
@@ -30,27 +30,23 @@ export default function Actions({ data, mutate }) {
             <Pencil className="mr-2 h-5 w-5" />
             Edytuj
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setOpenDelete(true)}
-            className="cursor-pointer"
-          >
+          <DropdownMenuItem onClick={() => setOpenDelete(true)} className="cursor-pointer">
             <Trash className="mr-2 h-5 w-5" />
             Usuń
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <SubstitutionEditSheet
-        open={openEdit}
-        setOpen={setOpenEdit}
-        data={data}
-        mutate={mutate}
-      />
-      <SubstitutionDeleteDialog
+      <SubstitutionEditSheet open={openEdit} setOpen={setOpenEdit} data={data} mutate={mutate} />
+      <GenericDeleteDialog
         open={openDelete}
         setOpen={setOpenDelete}
         data={data}
         mutate={mutate}
+        endpoint="/api/substitution"
+        title="Czy na pewno usunąć zastępstwo?"
+        description="Czy na pewno chcesz usunąć to zastępstwo? To działanie jest permanentne i nie da się go cofnąć."
+        itemLabel={data?.className ? `Klasa: ${data.className} (${data.teacher})` : ''}
       />
     </>
   )

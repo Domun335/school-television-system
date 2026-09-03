@@ -1,30 +1,28 @@
 'use client'
 
 import { Megaphone } from 'lucide-react'
-
 import { Spinner } from '@/components/ui/spinner'
-
-import { useState, useEffect } from 'react'
 import { fetcher } from '@/lib/helpers'
+import { useTvCarousel } from '@/hooks/useTvCarousel'
 import useSWR from 'swr'
 
 export default function Announcements() {
-  const { data, isLoading } = useSWR('/api/announcement', fetcher)
+  const { data, isLoading } = useSWR('/api/announcement', fetcher, {
+    refreshInterval: 15000,
+    revalidateOnFocus: true,
+  })
   const announcements = data || []
 
-  const [displayIndex, setDisplayIndex] = useState(0)
+  const { currentIndex: displayIndex, fade } = useTvCarousel(announcements.length, 8000, 350)
 
-  useEffect(() => {
-    if (announcements.length <= 1) return
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Spinner className="size-8 text-amber-500" />
+      </div>
+    )
+  }
 
-    const interval = setInterval(() => {
-      setDisplayIndex((prev) => (prev + 1) % announcements.length)
-    }, 8000)
-
-    return () => clearInterval(interval)
-  }, [announcements.length])
-
-  if (isLoading) return <Spinner />
   if (announcements.length === 0) return null
 
   const current = announcements[displayIndex]
@@ -32,57 +30,72 @@ export default function Announcements() {
   const nextAnnouncement = announcements[nextIndex]
 
   return (
-    <section className="p-4 flex flex-col gap-3 h-full min-w-110 max-w-md mx-auto">
-      <div className="flex justify-between bg-linear-to-r from-[#ffc020] via-amber-500 to-orange-500 rounded-lg p-4 shadow-lg border-l-4 border-yellow-300">
-        <h2 className="flex items-center gap-2 text-gray-900 text-2xl font-bold drop-shadow-sm">
-          <Megaphone className="text-gray-900" /> Ogłoszenia
+    <section className="p-2 md:p-3 flex flex-col gap-3 h-full w-full max-w-lg mx-auto">
+      <div className="flex items-center justify-between bg-linear-to-r from-[#ffc020] via-amber-500 to-orange-500 rounded-xl p-3.5 shadow-lg border-l-4 border-yellow-200 text-gray-950">
+        <h2 className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+          <Megaphone className="size-5 text-gray-950" />
+          <span>Ogłoszenia</span>
         </h2>
-        <p className="text-gray-800 text-sm mt-1 font-medium">
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-black/15 text-gray-950">
           {displayIndex + 1} / {announcements.length}
-        </p>
+        </span>
       </div>
 
-      <div className="bg-linear-to-br from-gray-800 to-gray-900 rounded-lg p-6 flex-1 border-2 border-[#ffc020] shadow-[#ffc020]/20 shadow-2xl overflow-hidden">
-        <div className="space-y-4 h-full flex flex-col">
+      <div
+        className={`bg-linear-to-br from-gray-800/90 to-gray-900/95 backdrop-blur-md rounded-xl p-6 flex-1 border-2 border-[#ffc020]/80 shadow-2xl shadow-[#ffc020]/15 overflow-hidden flex flex-col justify-between transition-opacity duration-350 ${
+          fade ? 'opacity-100' : 'opacity-20'
+        }`}
+      >
+        <div className="space-y-4 flex-1 flex flex-col">
           <div>
-            <p className="text-gray-400 text-xs uppercase mb-1">Tytuł</p>
-            <h3 className="text-2xl font-bold text-[#ffc020] drop-shadow-lg line-clamp-2">
+            <p className="text-gray-400 text-xs uppercase tracking-wider font-medium mb-1">
+              Tytuł ogłoszenia
+            </p>
+            <h3 className="text-2xl font-extrabold text-[#ffc020] drop-shadow-md line-clamp-2">
               {current?.title}
             </h3>
           </div>
 
-          <div className="pt-3 border-t border-gray-700/50 flex-1 flex flex-col">
-            <p className="text-gray-400 text-xs uppercase mb-2">Treść</p>
-            <p className="text-lg text-gray-100 flex-1 overflow-y-auto hyphens-auto max-w-prose leading-relaxed">
+          <div className="pt-3 border-t border-gray-700/60 flex-1 flex flex-col">
+            <p className="text-gray-400 text-xs uppercase tracking-wider font-medium mb-2">
+              Treść
+            </p>
+            <p className="text-lg text-gray-100 flex-1 overflow-y-auto leading-relaxed whitespace-pre-line">
               {current?.content}
             </p>
           </div>
         </div>
+
+        {current?.createdAt && (
+          <div className="pt-3 text-[11px] text-gray-400 text-right border-t border-gray-700/40 mt-3">
+            Opublikowano: {current.createdAt}
+          </div>
+        )}
       </div>
 
       {announcements.length > 1 && (
-        <div className="bg-gray-900/80 rounded-lg p-3 border border-gray-700/70 backdrop-blur-sm">
-          <p className="text-gray-500 text-xs uppercase tracking-widest mb-2">
-            Następnie
-          </p>
-          <p className="text-sm text-gray-300 truncate line-clamp-1 max-w-full">
-            <span className="font-bold text-[#ffc020]">{nextAnnouncement?.title}</span>
-          </p>
+        <div className="bg-gray-900/80 rounded-xl p-2.5 px-3 border border-gray-700/60 backdrop-blur-xs flex items-center justify-between text-xs">
+          <span className="text-gray-400 font-medium">Następnie:</span>
+          <span className="text-gray-200 font-medium truncate ml-2">
+            <strong className="text-[#ffc020]">{nextAnnouncement?.title}</strong>
+          </span>
         </div>
       )}
 
-      <div className="flex gap-2 mt-auto">
-        {announcements.map((_, idx) => (
-          <div
-            key={idx}
-            className={`h-1.5 flex-1 rounded-full transition-all ${
-              idx === displayIndex
-                ? 'bg-linear-to-r from-[#ffc020] to-amber-400 shadow-lg shadow-[#ffc020]/50'
-                : 'bg-gray-700'
-            }`}
-          />
-        ))}
-      </div>
+      {announcements.length > 1 && (
+        <div className="flex gap-1.5 mt-auto">
+          {announcements.map((_, idx) => (
+            <div
+              key={idx}
+              className={`h-1 flex-1 rounded-full transition-all duration-500 ${
+                idx === displayIndex
+                  ? 'bg-linear-to-r from-[#ffc020] to-amber-400 shadow-sm shadow-[#ffc020]'
+                  : 'bg-gray-800'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

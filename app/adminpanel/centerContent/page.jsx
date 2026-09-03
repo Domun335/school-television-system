@@ -24,29 +24,14 @@ import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
 
 import { fetcher, mutator } from '@/lib/helpers'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
-export default function AdminCenterContent() {
-  const [typ, setTyp] = useState('none')
-  const [file, setFile] = useState(null)
-  const [time, setTime] = useState(10)
-  const [error, setError] = useState(null)
-
-  const {
-    data: centerContent,
-    isLoading,
-    mutate,
-  } = useSWR(`/api/centerContent?typ=${typ}`, fetcher)
-
+function CenterContentForm({ typ, centerContent, mutate }) {
   const { trigger, isMutating } = useSWRMutation('/api/centerContent', mutator)
-
-  useEffect(() => {
-    if (centerContent) {
-      setTime(centerContent.timePerSlide || 0)
-      setFile(null)
-    }
-  }, [centerContent])
+  const [file, setFile] = useState(null)
+  const [time, setTime] = useState(centerContent?.timePerSlide || 10)
+  const [error, setError] = useState(null)
 
   const handleSubmit = async () => {
     const formData = new FormData()
@@ -66,8 +51,9 @@ export default function AdminCenterContent() {
       return
     }
 
-    toast.success('Zapisano ustawienia dla tego typu')
+    toast.success('Zapisano ustawienia dla wybranego typu')
     setError(null)
+    setFile(null)
     await mutate()
   }
 
@@ -78,13 +64,78 @@ export default function AdminCenterContent() {
   }
 
   return (
+    <>
+      <div className="space-y-4 pt-2">
+        <Field>
+          <FieldLabel>Czas wyświetlania slajdu (sekundy)</FieldLabel>
+          <FieldContent>
+            <Input
+              type="number"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              disabled={isMutating || typ !== 'presentation'}
+            />
+          </FieldContent>
+        </Field>
+
+        <Field>
+          <FieldLabel>Wgraj nowy plik dla: {typ}</FieldLabel>
+          <FieldContent>
+            <Input
+              type="file"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              disabled={isMutating}
+            />
+          </FieldContent>
+        </Field>
+
+        {centerContent?.path && (
+          <p className="text-xs text-muted-foreground italic break-all">
+            Obecny plik dla {typ}: {centerContent.path}
+          </p>
+        )}
+
+        {error && <p className="text-xs text-red-500 animate-in fade-in">{error}</p>}
+      </div>
+
+      <CardFooter className="flex gap-3 px-0 pt-6">
+        <Button
+          className="flex-1 cursor-pointer"
+          onClick={handleSubmit}
+          disabled={isMutating}
+        >
+          {isMutating && <Spinner className="size-4 mr-2" />}
+          {isMutating ? 'Zapisywanie...' : 'Zapisz zmiany'}
+        </Button>
+        <Button
+          variant="outline"
+          className="cursor-pointer"
+          onClick={restoreData}
+          disabled={isMutating}
+        >
+          Resetuj
+        </Button>
+      </CardFooter>
+    </>
+  )
+}
+
+export default function AdminCenterContent() {
+  const [typ, setTyp] = useState('presentation')
+
+  const {
+    data: centerContent,
+    isLoading,
+    mutate,
+  } = useSWR(`/api/centerContent?typ=${typ}`, fetcher)
+
+  return (
     <main className="min-h-[70vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-md rounded-2xl shadow-lg">
+      <Card className="w-full max-w-md rounded-2xl shadow-lg border">
         <CardHeader className="text-center">
-          <CardTitle>Ustawienia treści per typ</CardTitle>
+          <CardTitle>Ustawienia treści centralnej</CardTitle>
           <CardDescription>
-            Każdy typ treści (obraz, wideo, prezentacja) ma swoje własne, niezależne
-            ustawienia.
+            Każdy typ treści (prezentacja PDF, obraz, film) posiada swoje własne pliki i niezależne ustawienia.
           </CardDescription>
         </CardHeader>
 
@@ -92,76 +143,33 @@ export default function AdminCenterContent() {
           <Field>
             <FieldLabel>Wybierz typ do edycji</FieldLabel>
             <FieldContent>
-              <Select value={typ} onValueChange={setTyp} disabled={isMutating}>
+              <Select value={typ} onValueChange={setTyp}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Brak</SelectItem>
-                  <SelectItem value="presentation">Prezentacja</SelectItem>
+                  <SelectItem value="presentation">Prezentacja PDF</SelectItem>
                   <SelectItem value="image">Obraz</SelectItem>
-                  <SelectItem value="video">Film</SelectItem>
+                  <SelectItem value="video">Film wideo</SelectItem>
                 </SelectContent>
               </Select>
             </FieldContent>
           </Field>
 
           {isLoading ? (
-            <div className="flex justify-center p-4">
-              <Spinner />
+            <div className="flex justify-center p-8">
+              <Spinner className="size-8 text-amber-500" />
             </div>
           ) : (
-            <>
-              <Field>
-                <FieldLabel>Czas wyświetlania slaidu (sekundy)</FieldLabel>
-                <FieldContent>
-                  <Input
-                    type="number"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    disabled={isMutating || typ != 'presentation'}
-                  />
-                </FieldContent>
-              </Field>
-
-              <Field>
-                <FieldLabel>Wgraj nowy plik dla: {typ}</FieldLabel>
-                <FieldContent>
-                  <Input
-                    type="file"
-                    onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    disabled={isMutating}
-                  />
-                </FieldContent>
-              </Field>
-
-              {centerContent?.path && (
-                <p className="text-xs text-muted-foreground italic">
-                  Obecny plik dla {typ}: {centerContent.path}
-                </p>
-              )}
-            </>
+            <CenterContentForm
+              key={`${typ}-${centerContent?.id || 'new'}`}
+              typ={typ}
+              centerContent={centerContent}
+              mutate={mutate}
+            />
           )}
-
-          {error && <p className="text-xs text-red-500 animate-in fade-in">{error}</p>}
         </CardContent>
-
-        <CardFooter className="flex gap-3">
-          <Button
-            className="flex-1"
-            onClick={handleSubmit}
-            disabled={isMutating || isLoading}
-          >
-            {isMutating ? 'Zapisywanie...' : 'Zapisz zmiany'}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={restoreData}
-            disabled={isMutating || isLoading}
-          >
-            Resetuj
-          </Button>
-        </CardFooter>
       </Card>
     </main>
   )
