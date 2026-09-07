@@ -5,7 +5,6 @@ import { ArrowUpDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 import Actions from '@/app/adminpanel/gallery/actions'
-import Image from 'next/image'
 
 export const columns = (mutate) => [
   {
@@ -25,12 +24,12 @@ export const columns = (mutate) => [
     id: 'preview',
     header: 'Podgląd',
     cell: ({ row }) => (
-      <Image
+      <img
         src={row.original.path}
         alt={row.original.title}
         width={50}
         height={50}
-        className="rounded-md object-cover"
+        className="w-[50px] h-[50px] rounded-md object-cover"
       />
     ),
   },

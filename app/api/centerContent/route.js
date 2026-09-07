@@ -21,13 +21,21 @@ export async function GET(request) {
   let content = await CenterContent.findOne({ typ }).lean()
 
   if (!content) {
-    const defaultContent = new CenterContent({
-      typ,
-      path: '',
-      timePerSlide: 10,
-    })
-    await defaultContent.save()
-    content = defaultContent.toObject()
+    try {
+      const defaultContent = new CenterContent({
+        typ,
+        path: '',
+        timePerSlide: 10,
+      })
+      await defaultContent.save()
+      content = defaultContent.toObject()
+    } catch {
+      content = (await CenterContent.findOne({ typ }).lean()) || {
+        typ,
+        path: '',
+        timePerSlide: 10,
+      }
+    }
   }
 
   return Response.json({
@@ -65,8 +73,8 @@ export async function PATCH(request) {
     if (file && typeof file !== 'string') {
       const ext = extname(file.name).toLowerCase()
 
-      if (typ === 'video' && file.size > 150 * 1024 * 1024) {
-        return Response.json({ message: 'Plik wideo nie może przekraczać 150MB' }, { status: 400 })
+      if (typ === 'video' && file.size > 200 * 1024 * 1024) {
+        return Response.json({ message: 'Plik wideo nie może przekraczać 200MB' }, { status: 400 })
       }
       if (typ === 'presentation' && file.size > 25 * 1024 * 1024) {
         return Response.json(

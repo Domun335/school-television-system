@@ -4,12 +4,7 @@ import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
-const secretKey =
-  process.env.SECRET_KEY ||
-  (process.env.NODE_ENV === 'development' ? 'school-television-system-dev-secret-key-32chars' : '')
-if (!secretKey && process.env.NODE_ENV === 'production') {
-  throw new Error('Zmienna SECRET_KEY musi być zdefiniowana w pliku .env')
-}
+const secretKey = process.env.SECRET_KEY
 const key = new TextEncoder().encode(secretKey)
 
 export async function encrypt(payload) {
@@ -38,7 +33,6 @@ export async function createSession(userId, role = 'editor') {
 
   cookieStore.set('session', session, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
     expires: expiresAt,
     sameSite: 'lax',
     path: '/',

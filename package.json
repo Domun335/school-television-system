@@ -1,12 +1,13 @@
 {
   "name": "school-television-system",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node -e \"const fs=require('fs'); fs.copyFileSync(require.resolve('pdfjs-dist/build/pdf.worker.min.mjs'), 'public/pdf.worker.min.mjs');\""
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.15",
