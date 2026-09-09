@@ -1,8 +1,10 @@
 import { AnnouncementSchema } from '@/app/api/definitions'
 import { Announcement } from '@/lib/models/announcement'
-import { getSession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 import { logAudit } from '@/lib/models/auditLog'
+import { formatDate } from '@/lib/formatDate'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 
 export async function GET() {
   await connectToDB()
@@ -11,46 +13,33 @@ export async function GET() {
     $or: [{ type: 'announcement' }, { type: { $exists: false } }, { type: null }],
   })
     .sort({ priority: -1, createdAt: -1 })
-    .select('title content createdAt priority')
+    .select('title content createdAt priority linkUrl')
     .lean()
 
-  return Response.json(
+  return api.success(
     announcements.map((item) => ({
       id: item._id,
       title: item.title,
       content: item.content,
       priority: item.priority || 0,
-      createdAt: item.createdAt
-        ? new Date(item.createdAt).toLocaleString('pl-PL', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '',
+      linkUrl: item.linkUrl || '',
+      createdAt: formatDate(item.createdAt),
     })),
   )
 }
 
-export async function POST(request) {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const POST = withAuth(async (request, { session }) => {
   const body = await request.json()
-  const { title, content, priority } = body
+  const { title, content, priority, linkUrl } = body
 
   const validatedFields = AnnouncementSchema.safeParse({
     title,
     content,
+    linkUrl,
   })
 
   if (!validatedFields.success) {
-    return Response.json({ message: validatedFields.error.flatten().fieldErrors }, { status: 400 })
+    return api.badRequest(validatedFields.error.flatten().fieldErrors)
   }
 
   try {
@@ -58,10 +47,7 @@ export async function POST(request) {
       ...validatedFields.data,
       type: 'announcement',
       priority: priority ? Number(priority) : 0,
-    }
-
-    if (session.userId) {
-      announcementData.author = session.userId
+      author: session.userId,
     }
 
     const newAnnouncement = new Announcement(announcementData)
@@ -75,9 +61,9 @@ export async function POST(request) {
       details: `Utworzono ogłoszenie: ${newAnnouncement.title}`,
     })
 
-    return Response.json({ message: 'Ogłoszenie pomyślnie utworzone' }, { status: 201 })
+    return api.created('Ogłoszenie pomyślnie utworzone')
   } catch (error) {
     console.error('Announcement POST error:', error)
-    return Response.json({ message: 'Błąd serwera podczas tworzenia ogłoszenia' }, { status: 500 })
+    return api.serverError('Błąd serwera podczas tworzenia ogłoszenia')
   }
-}
+})

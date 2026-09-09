@@ -1,20 +1,14 @@
-import { getSession } from '@/app/auth/session'
-import { connectToDB } from '@/lib/mongoose'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 import { Announcement } from '@/lib/models/announcement'
 import { Substitution } from '@/lib/models/substitution'
 import { Gallery } from '@/lib/models/gallery'
 import { User } from '@/lib/models/user'
 import { Display } from '@/lib/models/display'
-import { AuditLog, cleanOldAuditLogs } from '@/lib/models/auditLog'
+import { AuditLog } from '@/lib/models/auditLog'
+import { formatDateShort } from '@/lib/formatDate'
 
-export async function GET() {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const GET = withAuth(async () => {
   const [
     announcementsCount,
     tickerCount,
@@ -35,7 +29,7 @@ export async function GET() {
     AuditLog.find().sort({ createdAt: -1 }).limit(6).lean(),
   ])
 
-  return Response.json({
+  return api.success({
     counts: {
       announcements: announcementsCount,
       ticker: tickerCount,
@@ -55,40 +49,7 @@ export async function GET() {
       resource: log.resource,
       details: log.details,
       userName: log.userName,
-      createdAt: log.createdAt
-        ? new Date(log.createdAt).toLocaleString('pl-PL', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '',
+      createdAt: formatDateShort(log.createdAt),
     })),
   })
-}
-
-export async function DELETE() {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  if (session.role !== 'admin') {
-    return Response.json(
-      { message: 'Tylko administrator może usuwać wpisy dziennika' },
-      { status: 403 },
-    )
-  }
-
-  await connectToDB()
-
-  const deletedCount = await cleanOldAuditLogs(30)
-
-  return Response.json({
-    message:
-      deletedCount > 0
-        ? `Usunięto ${deletedCount} wpisów starszych niż miesiąc`
-        : 'Brak wpisów starszych niż miesiąc',
-    deletedCount,
-  })
-}
+})

@@ -105,7 +105,7 @@ export default function AdminLuckyNumber() {
   if (isLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <Spinner className="size-10 text-amber-500" />
+        <Spinner className="size-10 text-brand" />
       </div>
     )
   }

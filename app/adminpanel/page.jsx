@@ -10,13 +10,13 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 import { mutator, fetcher } from '@/lib/helpers'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import useSWRMutation from 'swr/mutation'
 import { toast } from 'sonner'
 import useSWR from 'swr'
-import Link from 'next/link'
 import {
   Megaphone,
   CalendarSync,
@@ -24,14 +24,86 @@ import {
   ScrollText,
   Sparkles,
   Tv,
-  ArrowRight,
-  Activity,
-  PlusCircle,
   Save,
-  CheckCircle2,
-  MonitorPlay,
-  Trash2,
+  Palette,
+  CloudSun,
+  CalendarClock,
+  MapPin,
 } from 'lucide-react'
+
+const CITY_PRESETS = [
+  { city: 'Warszawa', lat: 52.23, lon: 21.01 },
+  { city: 'Kraków', lat: 50.06, lon: 19.94 },
+  { city: 'Wrocław', lat: 51.11, lon: 17.03 },
+  { city: 'Gdańsk', lat: 54.35, lon: 18.65 },
+  { city: 'Poznań', lat: 52.41, lon: 16.93 },
+  { city: 'Łódź', lat: 51.76, lon: 19.46 },
+  { city: 'Katowice', lat: 50.26, lon: 19.02 },
+  { city: 'Lublin', lat: 51.25, lon: 22.57 },
+  { city: 'Rzeszów', lat: 50.04, lon: 21.99 },
+  { city: 'Szczecin', lat: 53.43, lon: 14.55 },
+  { city: 'Białystok', lat: 53.13, lon: 23.16 },
+]
+
+const themeOptions = [
+  { id: 'amber', name: 'Złoty Bursztyn', bg: 'bg-[#ffc020]', border: 'border-yellow-400' },
+  { id: 'blue', name: 'Szafirowy Błękit', bg: 'bg-blue-500', border: 'border-blue-400' },
+  { id: 'emerald', name: 'Szmaragdowa Zieleń', bg: 'bg-emerald-500', border: 'border-emerald-400' },
+  { id: 'rose', name: 'Rubinowa Czerwień', bg: 'bg-rose-500', border: 'border-rose-400' },
+  { id: 'violet', name: 'Głęboki Fiolet', bg: 'bg-violet-500', border: 'border-violet-400' },
+  { id: 'cyan', name: 'Morski Cyjan', bg: 'bg-cyan-500', border: 'border-cyan-400' },
+  {
+    id: 'orange',
+    name: 'Energetyczny Pomarańcz',
+    bg: 'bg-orange-500',
+    border: 'border-orange-400',
+  },
+]
+
+const DEFAULT_DISPLAY_CONFIG = {
+  leftContentType: 'none',
+  centerContentType: 'none',
+  rightContentType: 'none',
+  showNewsTicker: true,
+  colorTheme: 'amber',
+  weatherCity: 'Warszawa',
+  weatherLat: 52.23,
+  weatherLon: 21.01,
+  showWeather: true,
+  countdownTitle: '',
+  countdownDate: '',
+  showCountdown: false,
+}
+
+const emptySubscribe = () => () => {}
+
+function CountdownBadgePreview({ targetDate, title, active }) {
+  const now = useSyncExternalStore(
+    emptySubscribe,
+    () => Date.now(),
+    () => null,
+  )
+
+  if (!active || !targetDate || !now) {
+    return <span className="text-xs text-gray-500 italic">Licznik wyłączony</span>
+  }
+
+  const target = new Date(targetDate).getTime()
+  const diff = !isNaN(target) ? target - now : null
+  const days = diff !== null ? (diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0) : null
+
+  return (
+    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/15 border border-brand/35 text-brand text-xs font-bold shadow-xs">
+      <CalendarClock className="size-3.5 text-brand" />
+      <span>
+        {title ? `${title}: ` : ''}
+        <strong className="text-white">
+          {days !== null ? (days > 0 ? `${days} dni` : 'To już dzisiaj!') : '—'}
+        </strong>
+      </span>
+    </div>
+  )
+}
 
 export default function AdminPanel() {
   const {
@@ -48,23 +120,70 @@ export default function AdminPanel() {
   const [selectedCenter, setSelectedCenter] = useState(null)
   const [selectedRight, setSelectedRight] = useState(null)
   const [selectedShowTicker, setSelectedShowTicker] = useState(null)
+  const [selectedTheme, setSelectedTheme] = useState(null)
 
-  const leftContentType = selectedLeft ?? (display?.leftContentType || 'none')
-  const centerContentType = selectedCenter ?? (display?.centerContentType || 'none')
-  const rightContentType = selectedRight ?? (display?.rightContentType || 'none')
-  const showNewsTicker = selectedShowTicker ?? display?.showNewsTicker ?? true
+  const [selectedWeatherCity, setSelectedWeatherCity] = useState(null)
+  const [selectedWeatherLat, setSelectedWeatherLat] = useState(null)
+  const [selectedWeatherLon, setSelectedWeatherLon] = useState(null)
+  const [selectedShowWeather, setSelectedShowWeather] = useState(null)
+
+  const [selectedCountdownTitle, setSelectedCountdownTitle] = useState(null)
+  const [selectedCountdownDate, setSelectedCountdownDate] = useState(null)
+  const [selectedShowCountdown, setSelectedShowCountdown] = useState(null)
+
+  const leftContentType = selectedLeft ?? (display?.leftContentType || DEFAULT_DISPLAY_CONFIG.leftContentType)
+  const centerContentType = selectedCenter ?? (display?.centerContentType || DEFAULT_DISPLAY_CONFIG.centerContentType)
+  const rightContentType = selectedRight ?? (display?.rightContentType || DEFAULT_DISPLAY_CONFIG.rightContentType)
+  const showNewsTicker = selectedShowTicker ?? display?.showNewsTicker ?? DEFAULT_DISPLAY_CONFIG.showNewsTicker
+  const colorTheme = selectedTheme ?? (display?.colorTheme || DEFAULT_DISPLAY_CONFIG.colorTheme)
+
+  const weatherCity = selectedWeatherCity ?? (display?.weatherCity || DEFAULT_DISPLAY_CONFIG.weatherCity)
+  const weatherLat = selectedWeatherLat ?? display?.weatherLat ?? DEFAULT_DISPLAY_CONFIG.weatherLat
+  const weatherLon = selectedWeatherLon ?? display?.weatherLon ?? DEFAULT_DISPLAY_CONFIG.weatherLon
+  const showWeather = selectedShowWeather ?? display?.showWeather ?? DEFAULT_DISPLAY_CONFIG.showWeather
+
+  const countdownTitle = selectedCountdownTitle ?? (display?.countdownTitle || DEFAULT_DISPLAY_CONFIG.countdownTitle)
+  const countdownDate = selectedCountdownDate ?? (display?.countdownDate || DEFAULT_DISPLAY_CONFIG.countdownDate)
+  const showCountdown = selectedShowCountdown ?? display?.showCountdown ?? DEFAULT_DISPLAY_CONFIG.showCountdown
 
   const hasChanges =
-    (selectedLeft !== null && selectedLeft !== (display?.leftContentType || 'none')) ||
-    (selectedCenter !== null && selectedCenter !== (display?.centerContentType || 'none')) ||
-    (selectedRight !== null && selectedRight !== (display?.rightContentType || 'none')) ||
-    (selectedShowTicker !== null && selectedShowTicker !== (display?.showNewsTicker ?? true))
+    (selectedLeft !== null && selectedLeft !== (display?.leftContentType || DEFAULT_DISPLAY_CONFIG.leftContentType)) ||
+    (selectedCenter !== null && selectedCenter !== (display?.centerContentType || DEFAULT_DISPLAY_CONFIG.centerContentType)) ||
+    (selectedRight !== null && selectedRight !== (display?.rightContentType || DEFAULT_DISPLAY_CONFIG.rightContentType)) ||
+    (selectedShowTicker !== null && selectedShowTicker !== (display?.showNewsTicker ?? DEFAULT_DISPLAY_CONFIG.showNewsTicker)) ||
+    (selectedTheme !== null && selectedTheme !== (display?.colorTheme || DEFAULT_DISPLAY_CONFIG.colorTheme)) ||
+    (selectedWeatherCity !== null && selectedWeatherCity !== (display?.weatherCity || DEFAULT_DISPLAY_CONFIG.weatherCity)) ||
+    (selectedWeatherLat !== null && selectedWeatherLat !== (display?.weatherLat ?? DEFAULT_DISPLAY_CONFIG.weatherLat)) ||
+    (selectedWeatherLon !== null && selectedWeatherLon !== (display?.weatherLon ?? DEFAULT_DISPLAY_CONFIG.weatherLon)) ||
+    (selectedShowWeather !== null && selectedShowWeather !== (display?.showWeather ?? DEFAULT_DISPLAY_CONFIG.showWeather)) ||
+    (selectedCountdownTitle !== null && selectedCountdownTitle !== (display?.countdownTitle || DEFAULT_DISPLAY_CONFIG.countdownTitle)) ||
+    (selectedCountdownDate !== null && selectedCountdownDate !== (display?.countdownDate || DEFAULT_DISPLAY_CONFIG.countdownDate)) ||
+    (selectedShowCountdown !== null && selectedShowCountdown !== (display?.showCountdown ?? DEFAULT_DISPLAY_CONFIG.showCountdown))
+
+  const handleSelectCityPreset = (cityObj) => {
+    setSelectedWeatherCity(cityObj.city)
+    setSelectedWeatherLat(cityObj.lat)
+    setSelectedWeatherLon(cityObj.lon)
+  }
 
   const handleSubmit = async () => {
     try {
       const res = await trigger({
         id: undefined,
-        data: { leftContentType, centerContentType, rightContentType, showNewsTicker },
+        data: {
+          leftContentType,
+          centerContentType,
+          rightContentType,
+          showNewsTicker,
+          colorTheme,
+          weatherCity,
+          weatherLat,
+          weatherLon,
+          showWeather,
+          countdownTitle,
+          countdownDate,
+          showCountdown,
+        },
         method: 'PATCH',
       })
 
@@ -74,41 +193,29 @@ export default function AdminPanel() {
         return
       }
 
-      toast.success('Układ ekranu telewizora został zaktualizowany')
+      toast.success('Konfiguracja ekranu telewizora została zaktualizowana')
       setSelectedLeft(null)
       setSelectedCenter(null)
       setSelectedRight(null)
       setSelectedShowTicker(null)
+      setSelectedTheme(null)
+      setSelectedWeatherCity(null)
+      setSelectedWeatherLat(null)
+      setSelectedWeatherLon(null)
+      setSelectedShowWeather(null)
+      setSelectedCountdownTitle(null)
+      setSelectedCountdownDate(null)
+      setSelectedShowCountdown(null)
       await Promise.all([mutateDisplay(), mutateStats()])
     } catch {
       toast.error('Wystąpił nieoczekiwany błąd')
     }
   }
 
-  const [isCleaningLogs, setIsCleaningLogs] = useState(false)
-
-  const handleCleanOldLogs = async () => {
-    try {
-      setIsCleaningLogs(true)
-      const res = await fetch('/api/stats', { method: 'DELETE' })
-      const data = await res.json()
-      if (res.ok) {
-        toast.success(data.message)
-        await mutateStats()
-      } else {
-        toast.error(data?.message || 'Błąd podczas czyszczenia logów')
-      }
-    } catch {
-      toast.error('Błąd połączenia z serwerem')
-    } finally {
-      setIsCleaningLogs(false)
-    }
-  }
-
   if (isDisplayLoading) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <Spinner className="size-10 text-amber-500" />
+        <Spinner className="size-10 text-brand" />
       </div>
     )
   }
@@ -119,200 +226,203 @@ export default function AdminPanel() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Pulpit Główny</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Zarządzaj tablicą informacyjną wyświetlaną na korytarzu szkolnym w czasie rzeczywistym.
+            Zarządzaj układem tablicy TV, motywem, pogodą i dodatkami.
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {hasChanges && (
+            <span className="text-xs font-semibold text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20 animate-pulse">
+              Niezapisane zmiany
+            </span>
+          )}
+          <Button
+            onClick={handleSubmit}
+            disabled={!hasChanges || isMutating}
+            className="gap-2 cursor-pointer"
+          >
+            {isMutating ? <Spinner className="size-4" /> : <Save className="size-4" />}
+            <span>{isMutating ? 'Zapisywanie...' : 'Zapisz Konfigurację'}</span>
+          </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <Link href="/adminpanel/announcement" className="block group">
-          <Card className="hover:border-amber-500/50 transition-all shadow-xs group-hover:shadow-md">
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Ogłoszenia
-              </CardTitle>
-              <Megaphone className="size-4 text-amber-500" />
-            </CardHeader>
-            <CardContent className="p-4 pt-1">
-              <div className="text-2xl font-bold">{stats?.counts?.announcements ?? '—'}</div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                Zarządzaj{' '}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Ogłoszenia TV
+            </CardTitle>
+            <Megaphone className="size-4 text-brand" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.counts?.announcements ?? 0}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Widoczne w panelu bocznym</p>
+          </CardContent>
+        </Card>
 
-        <Link href="/adminpanel/substitutions" className="block group">
-          <Card className="hover:border-amber-500/50 transition-all shadow-xs group-hover:shadow-md">
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Zastępstwa
-              </CardTitle>
-              <CalendarSync className="size-4 text-sky-500" />
-            </CardHeader>
-            <CardContent className="p-4 pt-1">
-              <div className="text-2xl font-bold">{stats?.counts?.substitutions ?? '—'}</div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                Zarządzaj{' '}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
+        <Card className="border shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Zastępstwa
+            </CardTitle>
+            <CalendarSync className="size-4 text-sky-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.counts?.substitutions ?? 0}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Aktywne lekcje i sale</p>
+          </CardContent>
+        </Card>
 
-        <Link href="/adminpanel/gallery" className="block group">
-          <Card className="hover:border-amber-500/50 transition-all shadow-xs group-hover:shadow-md">
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">Galeria</CardTitle>
-              <Images className="size-4 text-emerald-500" />
-            </CardHeader>
-            <CardContent className="p-4 pt-1">
-              <div className="text-2xl font-bold">{stats?.counts?.gallery ?? '—'}</div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                Zdjęcia{' '}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
+        <Card className="border shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Galeria Zdjęć
+            </CardTitle>
+            <Images className="size-4 text-emerald-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.counts?.gallery ?? 0}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Zdjęcia w karuzeli</p>
+          </CardContent>
+        </Card>
 
-        <Link href="/adminpanel/newsticker" className="block group">
-          <Card className="hover:border-amber-500/50 transition-all shadow-xs group-hover:shadow-md">
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Pasek wiadomości
-              </CardTitle>
-              <ScrollText className="size-4 text-purple-500" />
-            </CardHeader>
-            <CardContent className="p-4 pt-1">
-              <div className="text-2xl font-bold">{stats?.counts?.ticker ?? '—'}</div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                Wpisy{' '}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href="/adminpanel/luckynumber" className="block group col-span-2 sm:col-span-1">
-          <Card className="hover:border-amber-500/50 transition-all shadow-xs group-hover:shadow-md bg-amber-500/5 border-amber-500/30">
-            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                Szczęśliwy numerek
-              </CardTitle>
-              <Sparkles className="size-4 text-amber-500" />
-            </CardHeader>
-            <CardContent className="p-4 pt-1">
-              <div className="text-2xl font-bold text-amber-500">
-                {stats?.display?.luckyNumber ?? '0'}
-              </div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                Zmień numer{' '}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
+        <Card className="border shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Pasek Informacyjny
+            </CardTitle>
+            <ScrollText className="size-4 text-purple-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.counts?.ticker ?? 0}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Wiadomości ticker</p>
+          </CardContent>
+        </Card>
       </div>
 
-      <Card className="border shadow-sm">
+      <Card className="border shadow-xs">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <Tv className="size-5 text-amber-500" />
-                <span>Konfiguracja Układu Ekranu Tablicy</span>
-              </CardTitle>
-              <CardDescription className="mt-1">
-                Wybierz jakie moduły mają być widoczne w lewej, centralnej oraz prawej strefie
-                ekranu telewizora.
-              </CardDescription>
-            </div>
-
-            <Button
-              onClick={handleSubmit}
-              disabled={isMutating || !hasChanges}
-              className="gap-2 cursor-pointer"
-            >
-              {isMutating ? (
-                <Spinner className="size-4" />
-              ) : hasChanges ? (
-                <Save className="size-4" />
-              ) : (
-                <CheckCircle2 className="size-4 text-emerald-500" />
-              )}
-              <span>
-                {isMutating ? 'Zapisywanie...' : hasChanges ? 'Zapisz układ' : 'Układ aktualny'}
-              </span>
-            </Button>
-          </div>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Tv className="size-5 text-brand" />
+            <span>Układ Ekranu Telewizora i Kolorystyka</span>
+          </CardTitle>
+          <CardDescription>
+            Skonfiguruj układ kolumn, zawartość dolnego paska oraz wiodący motyw kolorystyczny
+            tablicy i panelu.
+          </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-6">
-          <div className="p-4 rounded-xl bg-gray-950 border border-gray-800 text-white shadow-inner">
-            <div className="text-[11px] font-mono text-gray-500 uppercase tracking-wider mb-3 flex items-center justify-between">
-              <span>Symulacja ekranu telewizora 16:9</span>
-              <span className="text-amber-400">● Na żywo</span>
+          <div
+            data-theme={colorTheme}
+            className="p-3.5 rounded-xl border border-gray-800 bg-gray-950 text-white shadow-inner flex flex-col justify-between h-52 select-none overflow-hidden"
+          >
+            <div className="flex items-center justify-between text-xs text-gray-400 pb-2 border-b border-gray-800/80">
+              <span className="font-semibold text-gray-300 flex items-center gap-1.5 text-[11px]">
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                Symulacja na żywo (TV 16:9)
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-[10px] text-gray-500 font-mono hidden sm:inline">
+                  1920 × 1080 Full HD
+                </span>
+                <span className="font-mono text-[11px] text-brand uppercase font-bold">
+                  Motyw: {colorTheme}
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 min-h-36">
-              <div className="rounded-lg border border-gray-800 bg-gray-900/60 p-4 flex flex-col justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-amber-400/90 tracking-wider">
-                    Panel Lewy
-                  </span>
-                  <p className="text-sm font-semibold mt-1">
-                    {leftContentType === 'none' && 'Ukryty (Brak)'}
-                    {leftContentType === 'announcement' && 'Ogłoszenia szkolne'}
-                    {leftContentType === 'substitutions' && 'Lista zastępstw'}
-                    {leftContentType === 'gallery' && 'Galeria zdjęć'}
+            <div className="flex-1 flex items-stretch gap-2.5 my-2 min-h-0 overflow-hidden">
+              <div
+                className={`w-[28%] shrink-0 rounded-lg border p-2.5 flex flex-col justify-between transition-all duration-300 overflow-hidden ${
+                  leftContentType !== 'none'
+                    ? 'border-brand/70 bg-brand/15 text-white'
+                    : 'border-dashed border-gray-800 bg-gray-900/40 text-gray-500'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider block text-gray-400 truncate">
+                      Lewa kolumna
+                    </span>
+                    {leftContentType !== 'none' && (
+                      <span className="size-1.5 rounded-full bg-brand shrink-0" />
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold mt-0.5 truncate">
+                    {leftContentType === 'none' && 'Brak (Wyłączona)'}
+                    {leftContentType === 'announcement' && 'Ogłoszenia'}
+                    {leftContentType === 'substitutions' && 'Zastępstwa'}
+                    {leftContentType === 'gallery' && 'Galeria'}
                     {leftContentType === 'iframe' && 'Własny Iframe'}
                   </p>
                 </div>
-                <div className="text-xs text-gray-400 mt-2">
-                  {leftContentType === 'none' ? 'Przestrzeń zwolniona' : 'Kolumna boczna'}
+                <div className="text-[10px] text-gray-400 truncate">
+                  {leftContentType === 'none' ? 'Ukryta na ekranie TV' : 'Aktywny panel boczny'}
                 </div>
               </div>
 
-              <div className="rounded-lg border-2 border-amber-500/40 bg-gray-900/80 p-4 flex flex-col justify-between shadow-xs">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">
-                    Panel Centralny (Główny)
-                  </span>
-                  <p className="text-sm font-semibold mt-1 text-amber-300">
-                    {centerContentType === 'none' && 'Ukryty (Brak)'}
-                    {centerContentType === 'presentation' && 'Prezentacja PDF'}
-                    {centerContentType === 'image' && 'Obraz na pełnym ekranie'}
-                    {centerContentType === 'video' && 'Film wideo w pętli'}
+              <div
+                className={`flex-1 min-w-0 rounded-lg border p-2.5 sm:p-3 flex flex-col justify-between transition-all duration-300 overflow-hidden ${
+                  centerContentType !== 'none'
+                    ? 'border-brand/80 bg-brand/15 text-white'
+                    : 'border-dashed border-gray-800 bg-gray-900/40 text-gray-500'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-brand truncate">
+                      Centrum tablicy
+                    </span>
+                    <span className="text-[9px] bg-brand text-gray-950 font-bold px-1.5 py-0.5 rounded-full shrink-0">
+                      Główny
+                    </span>
+                  </div>
+                  <p className="text-sm sm:text-base font-bold mt-1 text-gray-100 truncate">
+                    {centerContentType === 'none' && 'Ukryte (Pusty obszar)'}
+                    {centerContentType === 'presentation' && 'Prezentacja PDF (Slajder)'}
+                    {centerContentType === 'image' && 'Pojedynczy plakat / Obraz'}
+                    {centerContentType === 'video' && 'Odtwarzacz wideo w pętli'}
                   </p>
                 </div>
-                <div className="text-xs text-gray-400 mt-2">
-                  Główny obszar prezentacji korytarzowej
+                <div className="text-[10px] text-gray-400 flex items-center justify-between mt-2">
+                  <span className="truncate">Automatyczne skalowanie szerokości</span>
+                  <span className="text-brand font-medium shrink-0 ml-2">Obszar Media</span>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-gray-800 bg-gray-900/60 p-4 flex flex-col justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-amber-400/90 tracking-wider">
-                    Panel Prawy
-                  </span>
-                  <p className="text-sm font-semibold mt-1">
-                    {rightContentType === 'none' && 'Ukryty (Brak)'}
-                    {rightContentType === 'announcement' && 'Ogłoszenia szkolne'}
-                    {rightContentType === 'substitutions' && 'Lista zastępstw'}
-                    {rightContentType === 'gallery' && 'Galeria zdjęć'}
+              <div
+                className={`w-[28%] shrink-0 rounded-lg border p-2.5 flex flex-col justify-between transition-all duration-300 overflow-hidden ${
+                  rightContentType !== 'none'
+                    ? 'border-brand/70 bg-brand/15 text-white'
+                    : 'border-dashed border-gray-800 bg-gray-900/40 text-gray-500'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider block text-gray-400 truncate">
+                      Prawa kolumna
+                    </span>
+                    {rightContentType !== 'none' && (
+                      <span className="size-1.5 rounded-full bg-brand shrink-0" />
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold mt-0.5 truncate">
+                    {rightContentType === 'none' && 'Brak (Wyłączona)'}
+                    {rightContentType === 'announcement' && 'Ogłoszenia'}
+                    {rightContentType === 'substitutions' && 'Zastępstwa'}
+                    {rightContentType === 'gallery' && 'Galeria'}
                     {rightContentType === 'iframe' && 'Własny Iframe'}
                   </p>
                 </div>
-                <div className="text-xs text-gray-400 mt-2">
-                  {rightContentType === 'none' ? 'Przestrzeń zwolniona' : 'Kolumna boczna'}
+                <div className="text-[10px] text-gray-400 truncate">
+                  {rightContentType === 'none' ? 'Ukryta na ekranie TV' : 'Aktywny panel boczny'}
                 </div>
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-400 px-1">
-              <span className="truncate flex items-center gap-1.5">
+            <div className="pt-2 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-400 px-1">
+              <span className="truncate flex items-center gap-1.5 text-[11px]">
                 Pasek informacyjny:
                 <span
                   className={
@@ -324,7 +434,7 @@ export default function AdminPanel() {
                     : 'Wyłączony (Ukryty)'}
                 </span>
               </span>
-              <span className="font-semibold text-amber-400">
+              <span className="font-semibold text-brand text-[11px] shrink-0 ml-2">
                 Szczęśliwy numerek: {stats?.display?.luckyNumber ?? 0}
               </span>
             </div>
@@ -348,15 +458,13 @@ export default function AdminPanel() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                Centrum tablicy (Media)
-              </label>
+              <label className="text-sm font-medium text-brand">Centrum tablicy (Media)</label>
               <Select
                 value={centerContentType}
                 onValueChange={setSelectedCenter}
                 disabled={isMutating}
               >
-                <SelectTrigger className="w-full border-amber-500/50">
+                <SelectTrigger className="w-full border-brand/50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -391,12 +499,12 @@ export default function AdminPanel() {
 
           <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-muted/30 p-4 rounded-xl border">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 mt-0.5">
+              <div className="p-2 rounded-lg bg-brand-muted text-brand mt-0.5">
                 <Sparkles className="size-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold">Pasek wiadomości (NewsTicker)</h4>
+                  <h4 className="text-sm font-semibold">Pasek wiadomości</h4>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       showNewsTicker
@@ -423,8 +531,8 @@ export default function AdminPanel() {
                 aria-checked={showNewsTicker}
                 onClick={() => setSelectedShowTicker(!showNewsTicker)}
                 disabled={isMutating}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
-                  showNewsTicker ? 'bg-amber-500' : 'bg-gray-700'
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  showNewsTicker ? 'bg-brand' : 'bg-gray-700'
                 }`}
               >
                 <span
@@ -435,101 +543,205 @@ export default function AdminPanel() {
               </button>
             </div>
           </div>
+
+          <div className="pt-4 border-t border-border space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Palette className="size-4 text-brand" />
+                <h4 className="text-sm font-semibold">Kolorystyka Tablicy i Panelu</h4>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                Aktywny motyw:{' '}
+                <strong className="text-brand capitalize font-semibold">
+                  {themeOptions.find((t) => t.id === colorTheme)?.name || colorTheme}
+                </strong>
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Wybierz wiodącą paletę kolorów dla ekranu telewizora i panelu administracyjnego.
+              Zmiana jest natychmiast widoczna w symulacji oraz w panelu.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 pt-1">
+              {themeOptions.map((theme) => {
+                const isSelected = colorTheme === theme.id
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setSelectedTheme(theme.id)}
+                    disabled={isMutating}
+                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all cursor-pointer gap-2 ${
+                      isSelected
+                        ? 'border-brand bg-brand-muted/40 shadow-xs ring-2 ring-brand/30'
+                        : 'border-border/70 hover:border-border hover:bg-muted/50'
+                    }`}
+                  >
+                    <span
+                      className={`size-6 rounded-full shadow-xs ${theme.bg} ${theme.border} border`}
+                    />
+                    <span className="text-xs font-medium leading-tight">{theme.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="border shadow-xs">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <PlusCircle className="size-4 text-amber-500" />
-              <span>Szybkie Akcje</span>
-            </CardTitle>
-            <CardDescription>Skróty do najczęstszych zadań</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <CloudSun className="size-5 text-amber-500" />
+                <span>Pogoda na Żywo (Open-Meteo)</span>
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Aktualna temperatura i ikona stanu pogody wyświetlana w pasku TV (InfoBar).
+              </CardDescription>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showWeather}
+              onClick={() => setSelectedShowWeather(!showWeather)}
+              disabled={isMutating}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                showWeather ? 'bg-brand' : 'bg-gray-700'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  showWeather ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Button asChild variant="outline" className="w-full justify-start gap-2 cursor-pointer">
-              <Link href="/adminpanel/announcement">
-                <Megaphone className="size-4 text-amber-500" />
-                <span>Dodaj nowe ogłoszenie</span>
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full justify-start gap-2 cursor-pointer">
-              <Link href="/adminpanel/substitutions">
-                <CalendarSync className="size-4 text-sky-500" />
-                <span>Wprowadź zastępstwo lekcyjne</span>
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full justify-start gap-2 cursor-pointer">
-              <Link href="/adminpanel/centerContent">
-                <MonitorPlay className="size-4 text-emerald-500" />
-                <span>Wgraj prezentację / wideo</span>
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full justify-start gap-2 cursor-pointer">
-              <Link href="/adminpanel/luckynumber">
-                <Sparkles className="size-4 text-purple-500" />
-                <span>Zmień szczęśliwy numerek</span>
-              </Link>
-            </Button>
+
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-brand" /> Szybki wybór polskiego miasta:
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {CITY_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.city}
+                    type="button"
+                    variant={weatherCity === preset.city ? 'default' : 'outline'}
+                    size="sm"
+                    className="h-7 text-xs cursor-pointer"
+                    onClick={() => handleSelectCityPreset(preset)}
+                    disabled={isMutating || !showWeather}
+                  >
+                    {preset.city}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <div className="space-y-1 sm:col-span-1">
+                <label className="text-xs font-medium">Miasto</label>
+                <Input
+                  value={weatherCity}
+                  onChange={(e) => setSelectedWeatherCity(e.target.value)}
+                  disabled={isMutating || !showWeather}
+                  placeholder="np. Warszawa"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Szerokość (°N)</label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={weatherLat}
+                  onChange={(e) => setSelectedWeatherLat(parseFloat(e.target.value) || 0)}
+                  disabled={isMutating || !showWeather}
+                  placeholder="52.23"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Długość (°E)</label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={weatherLon}
+                  onChange={(e) => setSelectedWeatherLon(parseFloat(e.target.value) || 0)}
+                  disabled={isMutating || !showWeather}
+                  placeholder="21.01"
+                />
+              </div>
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              Darmowe API Open-Meteo bez klucza z automatycznym buforowaniem na serwerze (10 min).
+            </p>
           </CardContent>
         </Card>
 
-        <Card className="border shadow-xs lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 gap-3">
+        <Card className="border shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
               <CardTitle className="text-base flex items-center gap-2">
-                <Activity className="size-4 text-amber-500" />
-                <span>Ostatnie Aktywności w Systemie</span>
+                <CalendarClock className="size-5 text-brand" />
+                <span>Licznik do Wydarzenia (InfoBar)</span>
               </CardTitle>
               <CardDescription className="mt-1">
-                Historia ostatnich zmian (automatycznie czyszczona po 2 miesiącach)
+                Eleganckie odliczanie do ferii, wakacji lub egzaminów w dolnym pasku obok zegara.
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCleanOldLogs}
-              disabled={isCleaningLogs}
-              className="text-xs gap-1.5 h-8 cursor-pointer shrink-0"
-              title="Usuń wpisy starsze niż miesiąc"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showCountdown}
+              onClick={() => setSelectedShowCountdown(!showCountdown)}
+              disabled={isMutating}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                showCountdown ? 'bg-brand' : 'bg-gray-700'
+              }`}
             >
-              {isCleaningLogs ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <Trash2 className="size-3.5 text-muted-foreground" />
-              )}
-              <span>Usuń starsze niż miesiąc</span>
-            </Button>
+              <span
+                className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  showCountdown ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </CardHeader>
-          <CardContent>
-            {stats?.recentLogs?.length ? (
-              <div className="divide-y divide-border text-sm">
-                {stats.recentLogs.map((log) => (
-                  <div key={log.id} className="py-2.5 flex items-start justify-between gap-4">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-xs text-foreground">
-                          {log.userName}
-                        </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-mono uppercase text-muted-foreground">
-                          {log.action}
-                        </span>
-                        <span className="text-xs text-muted-foreground">• {log.resource}</span>
-                      </div>
-                      <p className="text-xs text-foreground/85">{log.details}</p>
-                    </div>
-                    <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                      {log.createdAt}
-                    </span>
-                  </div>
-                ))}
+
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Nazwa wydarzenia</label>
+                <Input
+                  value={countdownTitle}
+                  onChange={(e) => setSelectedCountdownTitle(e.target.value)}
+                  disabled={isMutating || !showCountdown}
+                  placeholder="np. Do wakacji, Do egzaminu"
+                />
               </div>
-            ) : (
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                Brak zarejestrowanych aktywności.
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Data docelowa</label>
+                <Input
+                  type="date"
+                  value={countdownDate}
+                  onChange={(e) => setSelectedCountdownDate(e.target.value)}
+                  disabled={isMutating || !showCountdown}
+                />
               </div>
-            )}
+            </div>
+
+            <div className="p-3 rounded-lg bg-gray-950 border border-gray-800 flex items-center justify-between">
+              <span className="text-xs text-gray-400">Podgląd na pasku TV:</span>
+              <CountdownBadgePreview
+                targetDate={countdownDate}
+                title={countdownTitle}
+                active={showCountdown}
+              />
+            </div>
           </CardContent>
         </Card>
       </div>

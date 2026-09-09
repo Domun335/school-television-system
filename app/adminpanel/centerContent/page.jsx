@@ -19,6 +19,8 @@ import { Field, FieldLabel, FieldContent } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import FileDropzone from '@/components/admin/FileDropzone'
+import { CheckCircle2, Info } from 'lucide-react'
 
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
@@ -27,11 +29,40 @@ import { fetcher, mutator } from '@/lib/helpers'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+const CONTENT_CONFIGS = {
+  presentation: {
+    label: 'Prezentacja PDF',
+    accept: '.pdf,application/pdf',
+    maxSizeMB: 25,
+    title: 'Wybierz prezentację PDF lub przeciągnij tutaj',
+    description: 'Obsługiwany format: plik PDF (do 25 MB)',
+    showPreview: false,
+  },
+  image: {
+    label: 'Obraz',
+    accept: 'image/*',
+    maxSizeMB: 15,
+    title: 'Wybierz plik graficzny lub przeciągnij tutaj',
+    description: 'Obsługiwane formaty: JPG, PNG, WEBP, GIF, SVG (do 15 MB)',
+    showPreview: true,
+  },
+  video: {
+    label: 'Film wideo',
+    accept: '.mp4,.webm,.ogg,video/*',
+    maxSizeMB: 200,
+    title: 'Wybierz plik wideo lub przeciągnij tutaj',
+    description: 'Obsługiwane formaty: MP4, WebM, OGG (do 200 MB)',
+    showPreview: false,
+  },
+}
+
 function CenterContentForm({ typ, centerContent, mutate }) {
   const { trigger, isMutating } = useSWRMutation('/api/centerContent', mutator)
   const [file, setFile] = useState(null)
   const [time, setTime] = useState(centerContent?.timePerSlide || 10)
   const [error, setError] = useState(null)
+
+  const config = CONTENT_CONFIGS[typ]
 
   const handleSubmit = async () => {
     const formData = new FormData()
@@ -63,36 +94,58 @@ function CenterContentForm({ typ, centerContent, mutate }) {
     setError(null)
   }
 
+  if (typ === 'none') {
+    return (
+      <div className="py-8 text-center space-y-2 text-muted-foreground">
+        <Info className="size-8 mx-auto text-muted-foreground/60" />
+        <p className="text-sm font-medium">Treść centralna jest wyłączona</p>
+        <p className="text-xs">Na ekranie telewizora centralny obszar pozostanie pusty.</p>
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="space-y-4 pt-2">
-        <Field>
-          <FieldLabel>Czas wyświetlania slajdu (sekundy)</FieldLabel>
-          <FieldContent>
-            <Input
-              type="number"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              disabled={isMutating || typ !== 'presentation'}
-            />
-          </FieldContent>
-        </Field>
+        {typ === 'presentation' && (
+          <Field>
+            <FieldLabel>Czas wyświetlania slajdu (sekundy)</FieldLabel>
+            <FieldContent>
+              <Input
+                type="number"
+                min={1}
+                max={300}
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                disabled={isMutating}
+              />
+            </FieldContent>
+          </Field>
+        )}
 
         <Field>
-          <FieldLabel>Wgraj nowy plik dla: {typ}</FieldLabel>
+          <FieldLabel>Plik dla: {config?.label || typ}</FieldLabel>
           <FieldContent>
-            <Input
-              type="file"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
+            <FileDropzone
+              file={file}
+              onFileSelect={setFile}
+              accept={config?.accept}
+              maxSizeMB={config?.maxSizeMB}
+              title={config?.title}
+              description={config?.description}
+              showPreview={config?.showPreview}
               disabled={isMutating}
             />
           </FieldContent>
         </Field>
 
         {centerContent?.path && (
-          <p className="text-xs text-muted-foreground italic break-all">
-            Obecny plik dla {typ}: {centerContent.path}
-          </p>
+          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40 border text-xs text-muted-foreground break-all">
+            <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+            <span>
+              Aktywny plik w systemie: <strong className="text-foreground font-mono">{centerContent.path}</strong>
+            </span>
+          </div>
         )}
 
         {error && <p className="text-xs text-red-500 animate-in fade-in">{error}</p>}
@@ -131,7 +184,7 @@ export default function AdminCenterContent() {
 
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-md rounded-2xl shadow-lg border">
+      <Card className="w-full max-w-lg rounded-2xl shadow-lg border">
         <CardHeader className="text-center">
           <CardTitle>Ustawienia treści centralnej</CardTitle>
           <CardDescription>
@@ -159,7 +212,7 @@ export default function AdminCenterContent() {
 
           {isLoading ? (
             <div className="flex justify-center p-8">
-              <Spinner className="size-8 text-amber-500" />
+              <Spinner className="size-8 text-brand" />
             </div>
           ) : (
             <CenterContentForm

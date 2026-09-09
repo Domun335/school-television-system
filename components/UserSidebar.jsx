@@ -48,7 +48,7 @@ export default function UserSidebar() {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+              <Avatar className="h-8 w-8 rounded-lg bg-brand-muted text-brand font-bold">
                 <AvatarFallback className="rounded-lg">
                   {user?.name ? user.name.slice(0, 2).toUpperCase() : <User2 size={18} />}
                 </AvatarFallback>
@@ -74,7 +74,7 @@ export default function UserSidebar() {
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+                <Avatar className="h-8 w-8 rounded-lg bg-brand-muted text-brand font-bold">
                   <AvatarFallback className="rounded-lg">
                     {user?.name ? user.name.slice(0, 2).toUpperCase() : <User2 size={18} />}
                   </AvatarFallback>
@@ -99,7 +99,7 @@ export default function UserSidebar() {
             {isAdmin && (
               <DropdownMenuItem className="cursor-pointer" asChild>
                 <Link href="/adminpanel/users">
-                  <Sparkles className="size-4 mr-2 text-amber-500" />
+                  <Sparkles className="size-4 mr-2 text-brand" />
                   Zarządzaj użytkownikami
                 </Link>
               </DropdownMenuItem>

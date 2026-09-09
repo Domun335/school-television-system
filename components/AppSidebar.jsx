@@ -12,6 +12,7 @@ import {
   Globe,
   ExternalLink,
   Users,
+  ShieldAlert,
 } from 'lucide-react'
 
 import {
@@ -38,7 +39,7 @@ const navGroups = [
     title: 'Zarządzanie Treścią',
     items: [
       {
-        title: 'Pulpit / Ustawienia',
+        title: 'Pulpit',
         url: '/adminpanel',
         icon: LayoutDashboard,
       },
@@ -98,7 +99,7 @@ export default function AppSidebar({ ...props }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/adminpanel" className="flex items-center gap-3">
-                <div className="bg-amber-500 text-gray-950 flex aspect-square size-9 items-center justify-center rounded-xl shadow-xs font-bold">
+                <div className="bg-brand text-brand-text flex aspect-square size-9 items-center justify-center rounded-xl shadow-xs font-bold">
                   <Tv className="size-5" />
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
@@ -132,13 +133,13 @@ export default function AppSidebar({ ...props }) {
                         asChild
                         isActive={isActive}
                         className={`transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold'
-                            : 'hover:bg-accent'
+                          isActive ? 'bg-brand-muted text-brand font-semibold' : 'hover:bg-accent'
                         }`}
                       >
                         <Link href={item.url} className="flex items-center gap-2.5">
-                          <Icon className={`size-4 ${isActive ? 'text-amber-500' : 'text-muted-foreground'}`} />
+                          <Icon
+                            className={`size-4 ${isActive ? 'text-brand' : 'text-muted-foreground'}`}
+                          />
                           <span>{item.title}</span>
                         </Link>
                       </SidebarMenuButton>
@@ -163,13 +164,30 @@ export default function AppSidebar({ ...props }) {
                     isActive={pathname.startsWith('/adminpanel/users')}
                     className={`transition-colors cursor-pointer ${
                       pathname.startsWith('/adminpanel/users')
-                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold'
+                        ? 'bg-brand-muted text-brand font-semibold'
                         : 'hover:bg-accent'
                     }`}
                   >
                     <Link href="/adminpanel/users" className="flex items-center gap-2.5">
                       <Users className="size-4 text-muted-foreground" />
                       <span>Użytkownicy</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith('/adminpanel/audit')}
+                    className={`transition-colors cursor-pointer ${
+                      pathname.startsWith('/adminpanel/audit')
+                        ? 'bg-brand-muted text-brand font-semibold'
+                        : 'hover:bg-accent'
+                    }`}
+                  >
+                    <Link href="/adminpanel/audit" className="flex items-center gap-2.5">
+                      <ShieldAlert className="size-4 text-muted-foreground" />
+                      <span>Dziennik aktywności</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -188,7 +206,7 @@ export default function AppSidebar({ ...props }) {
                 >
                   <Link href="/" target="_blank" className="flex items-center justify-between">
                     <span className="flex items-center gap-2 text-xs font-medium">
-                      <Tv className="size-3.5 text-amber-500" />
+                      <Tv className="size-3.5 text-brand" />
                       Podgląd tablicy (TV)
                     </span>
                     <ExternalLink className="size-3 text-muted-foreground" />

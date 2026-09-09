@@ -3,22 +3,31 @@
 import { Spinner } from '@/components/ui/spinner'
 import { fetcher } from '@/lib/helpers'
 import { useTvCarousel } from '@/hooks/useTvCarousel'
+import DisplaySectionHeader from '@/components/display/DisplaySectionHeader'
+import CarouselProgress from '@/components/display/CarouselProgress'
 import useSWR from 'swr'
 import { Images } from 'lucide-react'
 
-export default function Gallery() {
-  const { data, isLoading } = useSWR('/api/gallery', fetcher, {
-    refreshInterval: 20000,
-    revalidateOnFocus: true,
-  })
-  const gallery = data || []
+export default function Gallery({ data: initialData, isLoading: initialLoading }) {
+  const shouldFetch = initialData === undefined
+  const { data: swrData, isLoading: swrLoading } = useSWR(
+    shouldFetch ? '/api/gallery' : null,
+    fetcher,
+    {
+      refreshInterval: 20000,
+      revalidateOnFocus: true,
+    },
+  )
+
+  const gallery = initialData !== undefined ? initialData : swrData || []
+  const isLoading = initialLoading !== undefined ? initialLoading : swrLoading
 
   const { currentIndex: displayIndex, fade } = useTvCarousel(gallery.length, 8000, 400)
 
-  if (isLoading) {
+  if (isLoading && gallery.length === 0) {
     return (
       <div className="flex justify-center items-center p-10">
-        <Spinner className="size-8 text-amber-500" />
+        <Spinner className="size-8 text-brand" />
       </div>
     )
   }
@@ -29,17 +38,14 @@ export default function Gallery() {
 
   return (
     <section className="p-2 md:p-3 flex flex-col gap-3 h-full w-full max-w-lg mx-auto">
-      <div className="flex items-center justify-between bg-linear-to-r from-[#ffc020] via-amber-500 to-orange-500 rounded-xl p-3.5 shadow-lg border-l-4 border-yellow-200 text-gray-950">
-        <h2 className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-          <Images className="size-5 text-gray-950" />
-          <span>Galeria</span>
-        </h2>
-        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-black/15 text-gray-950">
-          {displayIndex + 1} / {gallery.length}
-        </span>
-      </div>
+      <DisplaySectionHeader
+        icon={Images}
+        title="Galeria"
+        current={displayIndex + 1}
+        total={gallery.length}
+      />
 
-      <div className="relative bg-gray-950 rounded-2xl overflow-hidden border-2 border-amber-500/50 flex-1 shadow-2xl flex items-center justify-center">
+      <div className="relative bg-gray-950 rounded-2xl overflow-hidden border-2 border-brand/50 flex-1 shadow-2xl flex items-center justify-center">
         {current?.path && (
           <img
             src={current.path}
@@ -59,18 +65,7 @@ export default function Gallery() {
         )}
       </div>
 
-      {gallery.length > 1 && (
-        <div className="flex gap-1.5 mt-auto">
-          {gallery.map((_, idx) => (
-            <div
-              key={idx}
-              className={`h-1 flex-1 rounded-full transition-all duration-500 ${
-                idx === displayIndex ? 'bg-amber-400 shadow-sm shadow-amber-400' : 'bg-gray-800'
-              }`}
-            />
-          ))}
-        </div>
-      )}
+      <CarouselProgress total={gallery.length} current={displayIndex} />
     </section>
   )
 }

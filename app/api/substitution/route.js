@@ -1,18 +1,20 @@
 import { SubstitutionSchema } from '@/app/api/definitions'
 import { Substitution } from '@/lib/models/substitution'
-import { getSession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 import { logAudit } from '@/lib/models/auditLog'
+import { formatDate } from '@/lib/formatDate'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 
 export async function GET() {
   await connectToDB()
 
   const substitutions = await Substitution.find()
     .sort({ date: -1, createdAt: -1 })
-    .select('className teacher subject replacement room startTime endTime date createdAt')
+    .select('className teacher subject replacement room startTime endTime lessonNumber note date createdAt')
     .lean()
 
-  return Response.json(
+  return api.success(
     substitutions.map((item) => ({
       id: item._id,
       className: item.className,
@@ -22,30 +24,17 @@ export async function GET() {
       room: item.room,
       startTime: item.startTime,
       endTime: item.endTime,
+      lessonNumber: item.lessonNumber ?? null,
+      note: item.note || '',
       date: item.date ? new Date(item.date).toISOString().slice(0, 10) : '',
-      createdAt: item.createdAt
-        ? new Date(item.createdAt).toLocaleString('pl-PL', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '',
+      createdAt: formatDate(item.createdAt),
     })),
   )
 }
 
-export async function POST(request) {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const POST = withAuth(async (request, { session }) => {
   const body = await request.json()
-  const { className, teacher, subject, replacement, room, startTime, endTime, date } = body
+  const { className, teacher, subject, replacement, room, startTime, endTime, lessonNumber, note, date } = body
 
   const validatedFields = SubstitutionSchema.safeParse({
     className,
@@ -55,10 +44,12 @@ export async function POST(request) {
     room,
     startTime,
     endTime,
+    lessonNumber,
+    note,
   })
 
   if (!validatedFields.success) {
-    return Response.json({ message: validatedFields.error.flatten().fieldErrors }, { status: 400 })
+    return api.badRequest(validatedFields.error.flatten().fieldErrors)
   }
 
   try {
@@ -78,9 +69,9 @@ export async function POST(request) {
       details: `Utworzono zastępstwo dla klasy ${newSubstitution.className} (${newSubstitution.teacher})`,
     })
 
-    return Response.json({ message: 'Zastępstwo pomyślnie utworzone' }, { status: 201 })
+    return api.created('Zastępstwo pomyślnie utworzone')
   } catch (error) {
-    console.error('POST error:', error)
-    return Response.json({ message: 'Błąd serwera podczas tworzenia zastępstwa' }, { status: 500 })
+    console.error('Substitution POST error:', error)
+    return api.serverError('Błąd serwera podczas tworzenia zastępstwa')
   }
-}
+})

@@ -1,10 +1,12 @@
-import { getSession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 import { Gallery } from '@/lib/models/gallery'
 import { writeFile, unlink, mkdir } from 'fs/promises'
 import { join, extname } from 'path'
 import crypto from 'crypto'
 import { logAudit } from '@/lib/models/auditLog'
+import { formatDate } from '@/lib/formatDate'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 
 const uploadsGalleryDir = join(process.cwd(), 'public/uploads/gallery')
 
@@ -13,33 +15,17 @@ export async function GET() {
 
   const images = await Gallery.find().sort({ createdAt: -1 }).select('title path createdAt').lean()
 
-  return Response.json(
+  return api.success(
     images.map((item) => ({
       id: item._id,
       title: item.title,
       path: item.path,
-      createdAt: item.createdAt
-        ? new Date(item.createdAt).toLocaleString('pl-PL', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '',
+      createdAt: formatDate(item.createdAt),
     })),
   )
 }
 
-export async function POST(request) {
-  const session = await getSession()
-
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const POST = withAuth(async (request, { session }) => {
   try {
     const formData = await request.formData()
 
@@ -47,20 +33,17 @@ export async function POST(request) {
     const title = (formData.get('title') || '').toString().trim()
 
     if (!file || typeof file === 'string') {
-      return Response.json({ message: 'Brak pliku' }, { status: 400 })
+      return api.badRequest('Brak pliku')
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      return Response.json({ message: 'Rozmiar obrazu nie może przekraczać 15MB' }, { status: 400 })
+      return api.badRequest('Rozmiar obrazu nie może przekraczać 15MB')
     }
 
     const ext = extname(file.name).toLowerCase()
     const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg']
     if (!allowedExtensions.includes(ext) || !file.type.startsWith('image/')) {
-      return Response.json(
-        { message: 'Dozwolone są tylko pliki graficzne (JPG, PNG, WEBP, GIF, SVG)' },
-        { status: 400 },
-      )
+      return api.badRequest('Dozwolone są tylko pliki graficzne (JPG, PNG, WEBP, GIF, SVG)')
     }
 
     const bytes = await file.arrayBuffer()
@@ -88,29 +71,21 @@ export async function POST(request) {
       details: `Dodano obraz do galerii: ${title || fileName}`,
     })
 
-    return Response.json({ message: 'Obraz pomyślnie dodany' }, { status: 201 })
+    return api.created('Obraz pomyślnie dodany')
   } catch (error) {
     console.error('Gallery POST error:', error)
-    return Response.json({ message: 'Błąd serwera podczas dodawania obrazu' }, { status: 500 })
+    return api.serverError('Błąd serwera podczas dodawania obrazu')
   }
-}
+})
 
-export async function DELETE(request) {
-  const session = await getSession()
-
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const DELETE = withAuth(async (request, { session }) => {
   try {
     const { id } = await request.json()
 
     const image = await Gallery.findById(id).select('path title').lean()
 
     if (!image) {
-      return Response.json({ message: 'Nie znaleziono' }, { status: 404 })
+      return api.notFound('Nie znaleziono')
     }
 
     if (image.path) {
@@ -129,9 +104,9 @@ export async function DELETE(request) {
       details: `Usunięto obraz z galerii: ${image.title || image.path}`,
     })
 
-    return Response.json({ message: 'Usunięto obraz' })
+    return api.success({ message: 'Usunięto obraz' })
   } catch (err) {
     console.error('Delete gallery error:', err)
-    return Response.json({ message: 'Błąd usuwania' }, { status: 500 })
+    return api.serverError('Błąd usuwania')
   }
-}
+})

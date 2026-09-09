@@ -4,20 +4,24 @@ import { Spinner } from '@/components/ui/spinner'
 import useSWR from 'swr'
 import { fetcher } from '@/lib/helpers'
 
-export default function ImageView() {
-  const { data, error, isLoading } = useSWR(
-    '/api/centerContent?typ=image',
+export default function ImageView({ data: initialData, isLoading: initialLoading }) {
+  const shouldFetch = initialData === undefined
+  const { data: swrData, error, isLoading: swrLoading } = useSWR(
+    shouldFetch ? '/api/centerContent?typ=image' : null,
     fetcher,
     {
       refreshInterval: 20000,
       revalidateOnFocus: true,
-    }
+    },
   )
 
-  if (isLoading) {
+  const data = initialData !== undefined ? initialData : swrData
+  const isLoading = initialLoading !== undefined ? initialLoading : swrLoading
+
+  if (isLoading && !data) {
     return (
       <div className="flex items-center justify-center h-full w-full">
-        <Spinner className="size-8 text-amber-500" />
+        <Spinner className="size-8 text-brand" />
       </div>
     )
   }

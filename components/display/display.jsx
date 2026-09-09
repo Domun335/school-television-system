@@ -17,7 +17,7 @@ import dynamic from 'next/dynamic'
 const InfoBar = dynamic(() => import('@/components/display/InfoBar'), { ssr: false })
 
 export default function Display() {
-  const { data } = useSWR('/api/display', fetcher, {
+  const { data, isLoading } = useSWR('/api/tv', fetcher, {
     refreshInterval: 10000,
     revalidateOnFocus: true,
   })
@@ -75,16 +75,18 @@ export default function Display() {
     }
   }, [resetInactivityTimer])
 
+  const displayConfig = data?.display || {}
+
   const renderAdditionalContent = (type) => {
     switch (type) {
       case 'announcement':
-        return <Announcements />
+        return <Announcements data={data?.announcements} isLoading={isLoading} />
       case 'substitutions':
-        return <Substitutions />
+        return <Substitutions data={data?.substitutions} isLoading={isLoading} />
       case 'gallery':
-        return <Gallery />
+        return <Gallery data={data?.gallery} isLoading={isLoading} />
       case 'iframe':
-        return <Iframe />
+        return <Iframe data={data?.iframe} isLoading={isLoading} />
       case 'none':
       default:
         return null
@@ -94,20 +96,20 @@ export default function Display() {
   const renderCenterContent = (type) => {
     switch (type) {
       case 'presentation':
-        return <Presentation />
+        return <Presentation data={data?.centerContent} isLoading={isLoading} />
       case 'image':
-        return <ImageView />
+        return <ImageView data={data?.centerContent} isLoading={isLoading} />
       case 'video':
-        return <Video />
+        return <Video data={data?.centerContent} isLoading={isLoading} />
       case 'none':
       default:
         return null
     }
   }
 
-  const leftType = data?.leftContentType || 'none'
-  const centerType = data?.centerContentType || 'none'
-  const rightType = data?.rightContentType || 'none'
+  const leftType = displayConfig.leftContentType || 'none'
+  const centerType = displayConfig.centerContentType || 'none'
+  const rightType = displayConfig.rightContentType || 'none'
 
   const hasLeft = leftType !== 'none'
   const hasCenter = centerType !== 'none'
@@ -116,6 +118,7 @@ export default function Display() {
 
   return (
     <main
+      data-theme={displayConfig.colorTheme || 'amber'}
       className={`h-screen w-screen overflow-hidden flex flex-col justify-between bg-linear-to-br from-gray-950 via-black to-gray-900 text-white select-none relative ${
         !showControls ? 'cursor-none' : ''
       }`}
@@ -144,7 +147,7 @@ export default function Display() {
       <div className="flex-1 w-full p-3 md:p-4 flex items-center justify-center overflow-hidden">
         {allEmpty ? (
           <div className="flex flex-col items-center justify-center text-center p-8 space-y-4 max-w-lg">
-            <div className="size-20 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 shadow-xl">
+            <div className="size-20 rounded-2xl bg-brand-muted border border-brand/30 flex items-center justify-center text-brand shadow-xl">
               <Tv className="size-10 animate-pulse" />
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
@@ -190,8 +193,13 @@ export default function Display() {
       </div>
 
       <footer className="w-full shrink-0">
-        {(data?.showNewsTicker ?? true) && <NewsTicker />}
-        <InfoBar luckyNumber={data?.luckyNumber} />
+        {(displayConfig.showNewsTicker ?? true) && <NewsTicker data={data?.news} />}
+        <InfoBar
+          luckyNumber={displayConfig.luckyNumber}
+          weather={displayConfig.weather}
+          showWeather={displayConfig.showWeather}
+          countdown={displayConfig.countdown}
+        />
       </footer>
     </main>
   )

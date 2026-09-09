@@ -1,8 +1,10 @@
 import { NewsSchema } from '@/app/api/definitions'
 import { Announcement } from '@/lib/models/announcement'
-import { getSession } from '@/app/auth/session'
 import { connectToDB } from '@/lib/mongoose'
 import { logAudit } from '@/lib/models/auditLog'
+import { formatDate } from '@/lib/formatDate'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 
 export async function GET() {
   await connectToDB()
@@ -12,32 +14,17 @@ export async function GET() {
     .select('title content createdAt')
     .lean()
 
-  return Response.json(
+  return api.success(
     news.map((item) => ({
       id: item._id,
       title: item.title,
       content: item.content,
-      createdAt: item.createdAt
-        ? new Date(item.createdAt).toLocaleString('pl-PL', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '',
+      createdAt: formatDate(item.createdAt),
     })),
   )
 }
 
-export async function POST(request) {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
-  await connectToDB()
-
+export const POST = withAuth(async (request, { session }) => {
   const body = await request.json()
   const { title, content } = body
 
@@ -47,7 +34,7 @@ export async function POST(request) {
   })
 
   if (!validatedFields.success) {
-    return Response.json({ message: validatedFields.error.flatten().fieldErrors }, { status: 400 })
+    return api.badRequest(validatedFields.error.flatten().fieldErrors)
   }
 
   try {
@@ -67,9 +54,9 @@ export async function POST(request) {
       details: `Utworzono wpis paska informacyjnego: ${newTickerItem.title}`,
     })
 
-    return Response.json({ message: 'Wiadomość pomyślnie utworzona' }, { status: 201 })
+    return api.created('Wiadomość pomyślnie utworzona')
   } catch (error) {
     console.error('News POST error:', error)
-    return Response.json({ message: 'Błąd serwera podczas tworzenia wiadomości' }, { status: 500 })
+    return api.serverError('Błąd serwera podczas tworzenia wiadomości')
   }
-}
+})

@@ -13,22 +13,39 @@ import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/fie
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Clock } from 'lucide-react'
 
+import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
-import { mutator } from '@/lib/helpers'
+import { mutator, fetcher } from '@/lib/helpers'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { LESSON_PRESETS } from '@/lib/lessonPresets'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
+  const { data: scheduleData } = useSWR('/api/lesson-schedule', fetcher)
+  const availableLessons = scheduleData?.lessons || LESSON_PRESETS
+
   const [className, setClassName] = useState('')
   const [teacher, setTeacher] = useState('')
   const [subject, setSubject] = useState('')
   const [replacement, setReplacement] = useState('')
   const [room, setRoom] = useState('')
-  const [startTime, setStartTime] = useState('')
-  const [endTime, setEndTime] = useState('')
+  const [lessonNumber, setLessonNumber] = useState('')
+  const [note, setNote] = useState('')
   const [error, setError] = useState(null)
   const { trigger, isMutating } = useSWRMutation('/api/substitution', mutator)
+
+  const selectedLessonObj = availableLessons.find(
+    (l) => String(l.lesson) === String(lessonNumber),
+  )
 
   const restoreData = () => {
     setClassName('')
@@ -36,20 +53,28 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
     setSubject('')
     setReplacement('')
     setRoom('')
-    setStartTime('')
-    setEndTime('')
+    setLessonNumber('')
+    setNote('')
     setError(null)
   }
 
   const handleSubmit = async () => {
+    if (!lessonNumber) {
+      setError({ lessonNumber: ['Wybierz numer lekcji'] })
+      toast.error('Wybierz numer lekcji dla zastępstwa')
+      return
+    }
+
     const createData = {
       className,
       teacher,
       subject,
       replacement,
       room,
-      startTime,
-      endTime,
+      startTime: selectedLessonObj?.startTime || '08:00',
+      endTime: selectedLessonObj?.endTime || '08:45',
+      lessonNumber: Number(lessonNumber),
+      note,
     }
 
     const res = await trigger({ id: undefined, data: createData, method: 'POST' })
@@ -72,17 +97,17 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
         <SheetHeader>
           <SheetTitle>Dodaj zastępstwo</SheetTitle>
           <SheetDescription>
-            Wprowadź dane w odpowiednie pola. Potwierdź po podaniu danych.
+            Wprowadź dane zastępstwa. Godziny zostaną przypisane automatycznie na podstawie wybranej lekcji.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="grid flex-1 auto-rows-min gap-6 px-4">
+        <div className="grid flex-1 auto-rows-min gap-5 px-4 overflow-y-auto py-2">
           <Field>
             <FieldLabel>Klasa</FieldLabel>
             <FieldContent>
               <Input
                 id="className"
-                placeholder="Klasa zastępstwa"
+                placeholder="np. 3A, 4TI"
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
                 disabled={isMutating}
@@ -100,7 +125,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             <FieldContent>
               <Input
                 id="teacher"
-                placeholder="Nauczyciel zastępujący"
+                placeholder="Nauczyciel zastępowany"
                 value={teacher}
                 onChange={(e) => setTeacher(e.target.value)}
                 disabled={isMutating}
@@ -118,7 +143,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             <FieldContent>
               <Input
                 id="subject"
-                placeholder="Przedmiot zastępstwa"
+                placeholder="np. Matematyka"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 disabled={isMutating}
@@ -132,11 +157,11 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
           </Field>
 
           <Field>
-            <FieldLabel>Zastępowany przedmiot</FieldLabel>
+            <FieldLabel>Zastępstwo / Nowy przedmiot</FieldLabel>
             <FieldContent>
               <Input
                 id="replacement"
-                placeholder="Zastępowany przedmiot"
+                placeholder="np. Jan Kowalski (Fizyka)"
                 value={replacement}
                 onChange={(e) => setReplacement(e.target.value)}
                 disabled={isMutating}
@@ -154,7 +179,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             <FieldContent>
               <Input
                 id="room"
-                placeholder="Sala zastępstwa"
+                placeholder="np. 204 lub Czytelnia"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
                 disabled={isMutating}
@@ -167,18 +192,33 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             </FieldContent>
           </Field>
 
-          <Field>
-            <FieldLabel>Godzina rozpoczęcia</FieldLabel>
+          <Field data-invalid={!!error?.lessonNumber}>
+            <FieldLabel>Lekcja (Godziny z dzwonków)</FieldLabel>
             <FieldContent>
-              <Input
-                id="startTime"
-                placeholder="Godzina rozpoczęcia"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                disabled={isMutating}
-              />
+              <Select value={lessonNumber} onValueChange={setLessonNumber} disabled={isMutating}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Wybierz lekcję z rozkładu..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableLessons.map((p) => (
+                    <SelectItem key={p.lesson} value={String(p.lesson)}>
+                      {p.label || `Lekcja ${p.lesson} (${p.startTime} - ${p.endTime})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {selectedLessonObj && (
+                <div className="flex items-center gap-2 mt-2 p-2.5 rounded-lg bg-muted/40 border text-xs text-muted-foreground animate-in fade-in">
+                  <Clock className="size-4 text-brand shrink-0" />
+                  <span>
+                    Godziny lekcji: <strong className="text-foreground font-mono">{selectedLessonObj.startTime} – {selectedLessonObj.endTime}</strong>
+                  </span>
+                </div>
+              )}
+
               <FieldError>
-                {error?.startTime?.map((msg, i) => (
+                {error?.lessonNumber?.map((msg, i) => (
                   <p key={i}>{msg}</p>
                 ))}
               </FieldError>
@@ -186,17 +226,17 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
           </Field>
 
           <Field>
-            <FieldLabel>Godzina zakończenia</FieldLabel>
+            <FieldLabel>Uwagi / Dodatkowa informacja (opcjonalnie)</FieldLabel>
             <FieldContent>
               <Input
-                id="endTime"
-                placeholder="Godzina zakończenia"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                id="note"
+                placeholder="np. Klasa zwolniona do domu, opieka w świetlicy"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
                 disabled={isMutating}
               />
               <FieldError>
-                {error?.endTime?.map((msg, i) => (
+                {error?.note?.map((msg, i) => (
                   <p key={i}>{msg}</p>
                 ))}
               </FieldError>
@@ -209,11 +249,11 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
             !error.subject &&
             !error.replacement &&
             !error.room &&
-            !error.startTime &&
-            !error.endTime && <p className="text-sm text-red-500 col-span-full">{error}</p>}
+            !error.lessonNumber &&
+            !error.note && <p className="text-sm text-red-500 col-span-full">{typeof error === 'string' ? error : 'Błąd zapisu'}</p>}
         </div>
 
-        <SheetFooter>
+        <SheetFooter className="mt-4">
           <Button onClick={handleSubmit} disabled={isMutating}>
             {isMutating && <Spinner />}
             {isMutating ? 'Dodawanie zastępstwa...' : 'Dodaj zastępstwo'}

@@ -8,8 +8,53 @@ const CreateTextSchema = (name, maxLength) => {
     .max(maxLength, { message: `${name} może mieć maksymalnie ${maxLength} znaków.` })
 }
 
+const isSafeWebUrl = (val) => {
+  if (!val) return true
+  try {
+    const url = new URL(val)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+    const host = url.hostname.toLowerCase()
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0') {
+      return false
+    }
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return false
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return false
+    if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return false
+    if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const IframeSchema = z.object({
   src: z
+    .string()
+    .trim()
+    .refine(isSafeWebUrl, {
+      message: 'Nieprawidłowy lub niedozwolony adres URL (musi zaczynać się od http:// lub https:// i prowadzić do domeny publicznej)',
+    })
+    .default(''),
+  style: z
+    .string()
+    .max(500, 'Styl może mieć maksymalnie 500 znaków')
+    .refine(
+      (val) => !val || !/[<>]|javascript:|expression\(|url\(|behavior:|@import/i.test(val),
+      { message: 'Styl zawiera niedozwolone znaki lub dyrektywy.' },
+    )
+    .optional()
+    .default(''),
+})
+
+export const NewsSchema = z.object({
+  title: CreateTextSchema('Tytuł', 50),
+  content: CreateTextSchema('Treść', 600),
+})
+
+export const AnnouncementSchema = z.object({
+  title: CreateTextSchema('Tytuł', 50),
+  content: CreateTextSchema('Treść', 1000),
+  linkUrl: z
     .string()
     .trim()
     .refine(
@@ -24,22 +69,8 @@ export const IframeSchema = z.object({
       },
       { message: 'Nieprawidłowy adres URL (musi zaczynać się od http:// lub https://)' },
     )
-    .default(''),
-  style: z
-    .string()
-    .max(500, 'Styl może mieć maksymalnie 500 znaków')
     .optional()
     .default(''),
-})
-
-export const NewsSchema = z.object({
-  title: CreateTextSchema('Tytuł', 50),
-  content: CreateTextSchema('Treść', 600),
-})
-
-export const AnnouncementSchema = z.object({
-  title: CreateTextSchema('Tytuł', 50),
-  content: CreateTextSchema('Treść', 600),
 })
 
 export const SubstitutionSchema = z.object({
@@ -62,4 +93,16 @@ export const SubstitutionSchema = z.object({
     .trim()
     .min(1, { message: 'Godzina zakończenia nie może być pusta.' })
     .max(30, { message: 'Godzina zakończenia może mieć maksymalnie 30 znaków.' }),
+  lessonNumber: z
+    .preprocess(
+      (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+      z.number().int().min(1).max(15).nullable().optional(),
+    )
+    .optional(),
+  note: z
+    .string()
+    .trim()
+    .max(300, { message: 'Uwagi mogą mieć maksymalnie 300 znaków.' })
+    .optional()
+    .default(''),
 })

@@ -13,6 +13,7 @@ import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/fie
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import FileDropzone from '@/components/admin/FileDropzone'
 
 import useSWRMutation from 'swr/mutation'
 import { mutator } from '@/lib/helpers'
@@ -33,22 +34,28 @@ export default function GalleryCreateSheet({ open, setOpen, mutate }) {
   }
 
   const handleSubmit = async () => {
-    const formData = new FormData()
-    formData.append('title', title)
-    if (file) {
-      formData.append('file', file)
-    }
+    try {
+      const formData = new FormData()
+      formData.append('title', title)
+      if (file) {
+        formData.append('file', file)
+      }
 
-    const res = await trigger({ id: undefined, data: formData, method: 'POST' })
-    const resData = await res.json()
+      const res = await trigger({ id: undefined, data: formData, method: 'POST' })
+      const resData = await res.json()
 
-    if (!res.ok) {
-      setError(resData?.message || 'Wystąpił błąd podczas dodawania')
-    } else {
-      toast.success(resData?.message)
-      restoreData()
-      setOpen(false)
-      await mutate()
+      if (!res.ok) {
+        setError(resData?.message || 'Wystąpił błąd podczas dodawania')
+      } else {
+        toast.success(resData?.message || 'Obraz pomyślnie dodany')
+        restoreData()
+        setOpen(false)
+        await mutate()
+      }
+    } catch (err) {
+      console.error('Gallery add error:', err)
+      toast.error('Wystąpił błąd połączenia z serwerem')
+      setError('Wystąpił nieoczekiwany błąd sieci')
     }
   }
 
@@ -76,14 +83,17 @@ export default function GalleryCreateSheet({ open, setOpen, mutate }) {
             </FieldContent>
           </Field>
 
-          <Field>
+          <Field data-invalid={!!error?.file}>
             <FieldLabel>Plik obrazu</FieldLabel>
             <FieldContent>
-              <Input
-                id="file"
-                type="file"
+              <FileDropzone
+                file={file}
+                onFileSelect={setFile}
                 accept="image/*"
-                onChange={(e) => setFile(e.target.files?.[0])}
+                maxSizeMB={15}
+                title="Wybierz plik graficzny lub przeciągnij tutaj"
+                description="Obsługiwane formaty: JPG, PNG, WEBP, GIF, SVG"
+                showPreview={true}
                 disabled={isMutating}
               />
               <FieldError>
@@ -94,7 +104,7 @@ export default function GalleryCreateSheet({ open, setOpen, mutate }) {
             </FieldContent>
           </Field>
 
-          {error && error?.file && <p className="text-sm text-red-500">{error}</p>}
+          {error && typeof error === 'string' && <p className="text-sm text-red-500">{error}</p>}
         </div>
 
         <SheetFooter>

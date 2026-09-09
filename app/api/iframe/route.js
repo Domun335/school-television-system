@@ -1,47 +1,46 @@
 import { IframeSchema } from '@/app/api/definitions'
-import { getSession } from '@/app/auth/session'
 import { Iframe } from '@/lib/models/iframe'
 import { connectToDB } from '@/lib/mongoose'
 import { logAudit } from '@/lib/models/auditLog'
+import { withAuth } from '@/lib/api/withAuth'
+import { transformEmbedUrl } from '@/lib/embedHelper'
+import { rateLimit } from '@/lib/rateLimit'
+import * as api from '@/lib/api/apiResponse'
 
 export async function GET() {
-  await connectToDB()
+  try {
+    await connectToDB()
 
-  const iframe = await Iframe.findOne().sort({ _id: -1 }).select('src style').lean()
+    const iframe = await Iframe.findOne().sort({ _id: -1 }).select('src style').lean()
 
-  return Response.json({
-    id: iframe?._id || null,
-    src: iframe?.src || '',
-    style: iframe?.style || '',
-  })
+    return api.success({
+      id: iframe?._id || null,
+      src: iframe?.src || '',
+      style: iframe?.style || '',
+    })
+  } catch (err) {
+    console.error('Get iframe error:', err)
+    return api.serverError('Błąd pobierania danych iframe')
+  }
 }
 
-export async function PATCH(request) {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
+export const PATCH = withAuth(async (request, { session }) => {
+  const rateCheck = rateLimit(`iframe_patch:${session.userId}`, 30, 60000)
+  if (!rateCheck.success) {
+    return api.badRequest({ message: 'Zbyt wiele żądań. Odczekaj chwilę.' })
   }
-
-  await connectToDB()
 
   const body = await request.json()
   let { src, style } = body
 
   if (typeof src === 'string') {
-    src = src.trim()
-    const match = src.match(/src=["']([^"']+)["']/i)
-    if (match) {
-      src = match[1].trim()
-    }
-    if (src && !/^https?:\/\//i.test(src) && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(src)) {
-      src = `https://${src}`
-    }
+    src = transformEmbedUrl(src)
   }
 
   const validatedFields = IframeSchema.safeParse({ src: src || '', style: style || '' })
 
   if (!validatedFields.success) {
-    return Response.json({ message: validatedFields.error.flatten().fieldErrors }, { status: 400 })
+    return api.badRequest(validatedFields.error.flatten().fieldErrors)
   }
 
   try {
@@ -68,16 +67,13 @@ export async function PATCH(request) {
       details: `Zaktualizowano iframe: ${validatedFields.data.src || '(wyczyszczono)'}`,
     })
 
-    return Response.json(
-      {
-        message: 'Dane iframe pomyślnie zaktualizowane',
-        src: updatedIframe.src,
-        style: updatedIframe.style,
-      },
-      { status: 200 },
-    )
+    return api.success({
+      message: 'Dane iframe pomyślnie zaktualizowane',
+      src: updatedIframe.src,
+      style: updatedIframe.style,
+    })
   } catch (err) {
     console.error('Update iframe error:', err)
-    return Response.json({ message: 'Błąd zapisu danych iframe' }, { status: 500 })
+    return api.serverError('Błąd zapisu danych iframe')
   }
-}
+})

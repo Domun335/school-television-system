@@ -1,22 +1,15 @@
-import { getSession } from '@/app/auth/session'
-import { connectToDB } from '@/lib/mongoose'
 import { Display } from '@/lib/models/display'
 import { logAudit } from '@/lib/models/auditLog'
+import { withAuth } from '@/lib/api/withAuth'
+import * as api from '@/lib/api/apiResponse'
 
-export async function PATCH(request) {
-  const session = await getSession()
-  if (!session?.userId) {
-    return Response.json({ message: 'Brak dostępu' }, { status: 401 })
-  }
-
+export const PATCH = withAuth(async (request, { session }) => {
   const body = await request.json()
   const luckyNumber = Number(body.luckyNumber)
 
   if (luckyNumber < 0 || luckyNumber > 99 || Number.isNaN(luckyNumber)) {
-    return Response.json({ message: 'Wprowadź liczbę w zakresie od 0 do 99' }, { status: 400 })
+    return api.badRequest('Wprowadź liczbę w zakresie od 0 do 99')
   }
-
-  await connectToDB()
 
   try {
     let display = await Display.findOne().sort({ _id: -1 })
@@ -41,9 +34,9 @@ export async function PATCH(request) {
       details: `Ustawiono szczęśliwy numerek: ${luckyNumber}`,
     })
 
-    return Response.json({ message: 'Szczęśliwy numerek pomyślnie zaktualizowany' }, { status: 200 })
+    return api.success({ message: 'Szczęśliwy numerek pomyślnie zaktualizowany' })
   } catch (err) {
     console.error('Update luckyNumber error:', err)
-    return Response.json({ message: 'Błąd zapisu szczęśliwego numerka' }, { status: 500 })
+    return api.serverError('Błąd zapisu szczęśliwego numerka')
   }
-}
+})

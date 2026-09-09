@@ -19,7 +19,8 @@ import useSWR from 'swr'
 import { mutator, fetcher } from '@/lib/helpers'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Globe, ExternalLink } from 'lucide-react'
+import { Globe, ExternalLink, Sparkles, Instagram, Youtube, Music } from 'lucide-react'
+import { transformEmbedUrl, detectEmbedPlatform, sanitizeCssProperties } from '@/lib/embedHelper'
 
 function IframeForm({ initialSrc = '', initialStyle = '', mutate }) {
   const { trigger, isMutating } = useSWRMutation('/api/iframe', mutator)
@@ -27,24 +28,30 @@ function IframeForm({ initialSrc = '', initialStyle = '', mutate }) {
   const [style, setStyle] = useState(initialStyle)
   const [error, setError] = useState(null)
 
+  const currentPlatform = detectEmbedPlatform(src)
+
   const handleSrcChange = (val) => {
-    let cleanVal = val.trim()
-    const match = cleanVal.match(/src=["']([^"']+)["']/i)
-    if (match) {
-      cleanVal = match[1].trim()
-      toast.info('Wyodrębniono adres URL z wklejonego kodu iframe')
+    const cleanVal = transformEmbedUrl(val)
+    const platform = detectEmbedPlatform(cleanVal)
+
+    if (platform === 'instagram') {
+      toast.info('Wykryto link do Instagrama — przygotowano widżet embed')
+      if (!style.trim()) {
+        setStyle('width: 100%; height: 100%; max-width: 480px; margin: 0 auto; border: none;')
+      }
+    } else if (platform === 'youtube') {
+      toast.info('Wykryto link do YouTube — przygotowano odtwarzacz embed')
+    } else if (platform === 'spotify') {
+      toast.info('Wykryto link do Spotify — przygotowano widżet embed')
     }
+
     setSrc(cleanVal)
     if (error?.src) setError((prev) => ({ ...prev, src: null }))
   }
 
   const handleSubmit = async () => {
     try {
-      let finalSrc = src.trim()
-      const match = finalSrc.match(/src=["']([^"']+)["']/i)
-      if (match) {
-        finalSrc = match[1].trim()
-      }
+      const finalSrc = transformEmbedUrl(src)
 
       const res = await trigger({
         id: undefined,
@@ -84,16 +91,36 @@ function IframeForm({ initialSrc = '', initialStyle = '', mutate }) {
       <CardContent className="pt-2">
         <div className="flex flex-col gap-4">
           <Field data-invalid={!!error?.src}>
-            <FieldLabel className="text-sm font-medium">Link do iframe (URL)</FieldLabel>
+            <div className="flex items-center justify-between">
+              <FieldLabel className="text-sm font-medium">Link lub kod osadzenia (URL)</FieldLabel>
+              {currentPlatform === 'instagram' && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-pink-500 bg-pink-500/10 border border-pink-500/30 px-2 py-0.5 rounded-full">
+                  <Instagram className="size-3" /> Instagram Embed
+                </span>
+              )}
+              {currentPlatform === 'youtube' && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-500 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-full">
+                  <Youtube className="size-3" /> YouTube Embed
+                </span>
+              )}
+              {currentPlatform === 'spotify' && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                  <Music className="size-3" /> Spotify Embed
+                </span>
+              )}
+            </div>
             <FieldContent>
               <Input
                 id="src"
-                placeholder="https://... lub wklej kod <iframe>"
+                placeholder="np. https://instagram.com/p/... lub kod <iframe> / <blockquote>"
                 value={src}
                 onChange={(e) => handleSrcChange(e.target.value)}
                 disabled={isMutating}
                 aria-invalid={!!error?.src}
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Możesz wkleić bezpośredni link do posta Instagrama, rolki Reels, filmu YouTube lub zwykły adres strony.
+              </p>
               <FieldError>
                 {error?.src?.map((msg, i) => (
                   <p key={i}>{msg}</p>
@@ -103,7 +130,28 @@ function IframeForm({ initialSrc = '', initialStyle = '', mutate }) {
           </Field>
 
           <Field data-invalid={!!error?.style}>
-            <FieldLabel className="text-sm font-medium">Opcjonalny styl CSS dla iframe</FieldLabel>
+            <div className="flex items-center justify-between">
+              <FieldLabel className="text-sm font-medium">Opcjonalny styl CSS dla iframe</FieldLabel>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStyle('width: 100%; height: 100%; max-width: 480px; margin: 0 auto; border: none;')
+                  }
+                  className="text-[10px] text-brand hover:underline cursor-pointer"
+                >
+                  Styl Instagram
+                </button>
+                <span className="text-muted-foreground text-[10px]">•</span>
+                <button
+                  type="button"
+                  onClick={() => setStyle('width: 100%; height: 100%; border: none;')}
+                  className="text-[10px] text-brand hover:underline cursor-pointer"
+                >
+                  Pełny wymiar
+                </button>
+              </div>
+            </div>
             <FieldContent>
               <Input
                 id="style"
@@ -129,27 +177,32 @@ function IframeForm({ initialSrc = '', initialStyle = '', mutate }) {
           )}
 
           {src && (
-            <div className="mt-2 p-3 bg-muted/40 rounded-xl border border-border/60 text-xs flex flex-col gap-2">
+            <div className="mt-2 p-3 bg-muted/40 rounded-xl border border-border/60 text-xs flex flex-col gap-2 animate-in fade-in">
               <div className="flex items-center justify-between text-muted-foreground font-medium">
                 <span className="flex items-center gap-1.5">
                   <Globe className="size-3.5 text-primary" />
-                  Podgląd konfiguracji
+                  Podgląd widżetu na żywo
                 </span>
                 <a
                   href={src}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1 hover:text-primary transition-colors"
+                  className="flex items-center gap-1 hover:text-primary transition-colors font-semibold"
                 >
                   Otwórz w nowej karcie <ExternalLink className="size-3" />
                 </a>
               </div>
-              <div className="h-44 w-full rounded-lg overflow-hidden border bg-background relative">
+              <div className="h-64 w-full rounded-lg overflow-hidden border bg-background relative flex items-center justify-center">
                 <iframe
                   src={src}
-                  className="w-full h-full border-0"
+                  style={sanitizeCssProperties(style)}
+                  className={`w-full h-full border-0 ${
+                    currentPlatform === 'instagram' ? 'max-w-md mx-auto' : ''
+                  }`}
                   title="Podgląd Iframe"
-                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"
                 />
               </div>
             </div>
@@ -182,7 +235,7 @@ export default function AdminIframe() {
   if (isLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <Spinner className="size-10 text-amber-500" />
+        <Spinner className="size-10 text-brand" />
       </div>
     )
   }
