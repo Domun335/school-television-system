@@ -28,22 +28,10 @@ import {
   Palette,
   CloudSun,
   CalendarClock,
-  MapPin,
+  Wind,
+  Clock,
 } from 'lucide-react'
-
-const CITY_PRESETS = [
-  { city: 'Warszawa', lat: 52.23, lon: 21.01 },
-  { city: 'Kraków', lat: 50.06, lon: 19.94 },
-  { city: 'Wrocław', lat: 51.11, lon: 17.03 },
-  { city: 'Gdańsk', lat: 54.35, lon: 18.65 },
-  { city: 'Poznań', lat: 52.41, lon: 16.93 },
-  { city: 'Łódź', lat: 51.76, lon: 19.46 },
-  { city: 'Katowice', lat: 50.26, lon: 19.02 },
-  { city: 'Lublin', lat: 51.25, lon: 22.57 },
-  { city: 'Rzeszów', lat: 50.04, lon: 21.99 },
-  { city: 'Szczecin', lat: 53.43, lon: 14.55 },
-  { city: 'Białystok', lat: 53.13, lon: 23.16 },
-]
+import CityWeatherSelector from '@/components/admin/CityWeatherSelector'
 
 const themeOptions = [
   { id: 'amber', name: 'Złoty Bursztyn', bg: 'bg-[#ffc020]', border: 'border-yellow-400' },
@@ -73,11 +61,20 @@ const DEFAULT_DISPLAY_CONFIG = {
   countdownTitle: '',
   countdownDate: '',
   showCountdown: false,
+  countdownAutoHide: false,
+  countdownHideAfterDays: 1,
 }
 
 const emptySubscribe = () => () => {}
 
-function CountdownBadgePreview({ targetDate, title, active }) {
+function CountdownBadgePreview({
+  targetDate,
+  title,
+  active,
+  autoHide = false,
+  hideAfterDays = 1,
+  showWeather = true,
+}) {
   const now = useSyncExternalStore(
     emptySubscribe,
     () => Date.now(),
@@ -85,12 +82,40 @@ function CountdownBadgePreview({ targetDate, title, active }) {
   )
 
   if (!active || !targetDate || !now) {
+    if (showWeather) {
+      return (
+        <span className="text-xs text-brand/80 italic flex items-center gap-1.5">
+          <Wind className="size-3.5" /> Na pasku TV: wiatr i wilgotność
+        </span>
+      )
+    }
     return <span className="text-xs text-gray-500 italic">Licznik wyłączony</span>
   }
 
-  const target = new Date(targetDate).getTime()
-  const diff = !isNaN(target) ? target - now : null
-  const days = diff !== null ? (diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0) : null
+  const parts = targetDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(isNaN)) {
+    return <span className="text-xs text-gray-500 italic">Nieprawidłowa data</span>
+  }
+  const [y, m, d] = parts
+  const targetStart = new Date(y, m - 1, d, 0, 0, 0).getTime()
+  const targetEnd = new Date(y, m - 1, d, 23, 59, 59, 999).getTime()
+
+  if (autoHide) {
+    const daysAllowed = Math.max(0, Number(hideAfterDays ?? 1))
+    const expiration = new Date(y, m - 1, d + daysAllowed, 23, 59, 59, 999).getTime()
+    if (now > expiration) {
+      return (
+        <span className="text-xs text-amber-500/90 italic flex items-center gap-1.5">
+          <Clock className="size-3.5" /> Zakończone (wygasł po {daysAllowed}{' '}
+          {daysAllowed === 1 ? 'dniu' : 'dniach'}) – na TV: wiatr/wilgotność
+        </span>
+      )
+    }
+  }
+
+  const diff = targetStart - now
+  const days = diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0
+  const isToday = now >= targetStart && now <= targetEnd
 
   return (
     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/15 border border-brand/35 text-brand text-xs font-bold shadow-xs">
@@ -98,7 +123,7 @@ function CountdownBadgePreview({ targetDate, title, active }) {
       <span>
         {title ? `${title}: ` : ''}
         <strong className="text-white">
-          {days !== null ? (days > 0 ? `${days} dni` : 'To już dzisiaj!') : '—'}
+          {isToday ? 'To już dzisiaj!' : days > 0 ? `${days} dni` : 'To już dzisiaj!'}
         </strong>
       </span>
     </div>
@@ -130,6 +155,8 @@ export default function AdminPanel() {
   const [selectedCountdownTitle, setSelectedCountdownTitle] = useState(null)
   const [selectedCountdownDate, setSelectedCountdownDate] = useState(null)
   const [selectedShowCountdown, setSelectedShowCountdown] = useState(null)
+  const [selectedCountdownAutoHide, setSelectedCountdownAutoHide] = useState(null)
+  const [selectedCountdownHideAfterDays, setSelectedCountdownHideAfterDays] = useState(null)
 
   const leftContentType = selectedLeft ?? (display?.leftContentType || DEFAULT_DISPLAY_CONFIG.leftContentType)
   const centerContentType = selectedCenter ?? (display?.centerContentType || DEFAULT_DISPLAY_CONFIG.centerContentType)
@@ -145,6 +172,12 @@ export default function AdminPanel() {
   const countdownTitle = selectedCountdownTitle ?? (display?.countdownTitle || DEFAULT_DISPLAY_CONFIG.countdownTitle)
   const countdownDate = selectedCountdownDate ?? (display?.countdownDate || DEFAULT_DISPLAY_CONFIG.countdownDate)
   const showCountdown = selectedShowCountdown ?? display?.showCountdown ?? DEFAULT_DISPLAY_CONFIG.showCountdown
+  const countdownAutoHide =
+    selectedCountdownAutoHide ?? display?.countdownAutoHide ?? DEFAULT_DISPLAY_CONFIG.countdownAutoHide
+  const countdownHideAfterDays =
+    selectedCountdownHideAfterDays ??
+    display?.countdownHideAfterDays ??
+    DEFAULT_DISPLAY_CONFIG.countdownHideAfterDays
 
   const hasChanges =
     (selectedLeft !== null && selectedLeft !== (display?.leftContentType || DEFAULT_DISPLAY_CONFIG.leftContentType)) ||
@@ -158,12 +191,17 @@ export default function AdminPanel() {
     (selectedShowWeather !== null && selectedShowWeather !== (display?.showWeather ?? DEFAULT_DISPLAY_CONFIG.showWeather)) ||
     (selectedCountdownTitle !== null && selectedCountdownTitle !== (display?.countdownTitle || DEFAULT_DISPLAY_CONFIG.countdownTitle)) ||
     (selectedCountdownDate !== null && selectedCountdownDate !== (display?.countdownDate || DEFAULT_DISPLAY_CONFIG.countdownDate)) ||
-    (selectedShowCountdown !== null && selectedShowCountdown !== (display?.showCountdown ?? DEFAULT_DISPLAY_CONFIG.showCountdown))
+    (selectedShowCountdown !== null && selectedShowCountdown !== (display?.showCountdown ?? DEFAULT_DISPLAY_CONFIG.showCountdown)) ||
+    (selectedCountdownAutoHide !== null &&
+      selectedCountdownAutoHide !== (display?.countdownAutoHide ?? DEFAULT_DISPLAY_CONFIG.countdownAutoHide)) ||
+    (selectedCountdownHideAfterDays !== null &&
+      selectedCountdownHideAfterDays !==
+        (display?.countdownHideAfterDays ?? DEFAULT_DISPLAY_CONFIG.countdownHideAfterDays))
 
-  const handleSelectCityPreset = (cityObj) => {
-    setSelectedWeatherCity(cityObj.city)
-    setSelectedWeatherLat(cityObj.lat)
-    setSelectedWeatherLon(cityObj.lon)
+  const handleSelectCity = ({ city: newCity, lat: newLat, lon: newLon }) => {
+    setSelectedWeatherCity(newCity)
+    setSelectedWeatherLat(newLat)
+    setSelectedWeatherLon(newLon)
   }
 
   const handleSubmit = async () => {
@@ -183,6 +221,8 @@ export default function AdminPanel() {
           countdownTitle,
           countdownDate,
           showCountdown,
+          countdownAutoHide,
+          countdownHideAfterDays,
         },
         method: 'PATCH',
       })
@@ -206,6 +246,8 @@ export default function AdminPanel() {
       setSelectedCountdownTitle(null)
       setSelectedCountdownDate(null)
       setSelectedShowCountdown(null)
+      setSelectedCountdownAutoHide(null)
+      setSelectedCountdownHideAfterDays(null)
       await Promise.all([mutateDisplay(), mutateStats()])
     } catch {
       toast.error('Wystąpił nieoczekiwany błąd')
@@ -619,62 +661,16 @@ export default function AdminPanel() {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-brand" /> Szybki wybór polskiego miasta:
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {CITY_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.city}
-                    type="button"
-                    variant={weatherCity === preset.city ? 'default' : 'outline'}
-                    size="sm"
-                    className="h-7 text-xs cursor-pointer"
-                    onClick={() => handleSelectCityPreset(preset)}
-                    disabled={isMutating || !showWeather}
-                  >
-                    {preset.city}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="space-y-1 sm:col-span-1">
-                <label className="text-xs font-medium">Miasto</label>
-                <Input
-                  value={weatherCity}
-                  onChange={(e) => setSelectedWeatherCity(e.target.value)}
-                  disabled={isMutating || !showWeather}
-                  placeholder="np. Warszawa"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Szerokość (°N)</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={weatherLat}
-                  onChange={(e) => setSelectedWeatherLat(parseFloat(e.target.value) || 0)}
-                  disabled={isMutating || !showWeather}
-                  placeholder="52.23"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Długość (°E)</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={weatherLon}
-                  onChange={(e) => setSelectedWeatherLon(parseFloat(e.target.value) || 0)}
-                  disabled={isMutating || !showWeather}
-                  placeholder="21.01"
-                />
-              </div>
-            </div>
+            <CityWeatherSelector
+              city={weatherCity}
+              lat={weatherLat}
+              lon={weatherLon}
+              disabled={isMutating || !showWeather}
+              onSelectCity={handleSelectCity}
+              onChangeCity={setSelectedWeatherCity}
+              onChangeLat={setSelectedWeatherLat}
+              onChangeLon={setSelectedWeatherLon}
+            />
 
             <p className="text-[11px] text-muted-foreground">
               Darmowe API Open-Meteo bez klucza z automatycznym buforowaniem na serwerze (10 min).
@@ -690,7 +686,8 @@ export default function AdminPanel() {
                 <span>Licznik do Wydarzenia (InfoBar)</span>
               </CardTitle>
               <CardDescription className="mt-1">
-                Eleganckie odliczanie do ferii, wakacji lub egzaminów w dolnym pasku obok zegara.
+                Eleganckie odliczanie do ferii, wakacji lub egzaminów. Gdy licznik jest wyłączony,
+                w jego miejscu na pasku TV wyświetlane są parametry wiatru i wilgotności.
               </CardDescription>
             </div>
             <button
@@ -734,12 +731,78 @@ export default function AdminPanel() {
               </div>
             </div>
 
+            <div className="pt-2 border-t border-border/60 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <Clock className="size-3.5 text-brand" />
+                    Automatyczne wyłączenie po wydarzeniu
+                  </label>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Wyłącza licznik po upływie określonej liczby dni od daty docelowej.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={countdownAutoHide}
+                  onClick={() => setSelectedCountdownAutoHide(!countdownAutoHide)}
+                  disabled={isMutating || !showCountdown}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    countdownAutoHide && showCountdown ? 'bg-brand' : 'bg-gray-700'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                      countdownAutoHide && showCountdown ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {countdownAutoHide && (
+                <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-lg bg-muted/40 border border-border/50 animate-in fade-in duration-200">
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    Wyłącz po:
+                  </span>
+                  <div className="flex items-center gap-2 max-w-[140px]">
+                    <Input
+                      type="number"
+                      min="0"
+                      max="30"
+                      value={countdownHideAfterDays}
+                      onChange={(e) =>
+                        setSelectedCountdownHideAfterDays(
+                          Math.max(0, parseInt(e.target.value, 10) || 0),
+                        )
+                      }
+                      disabled={isMutating || !showCountdown}
+                      className="h-8 text-xs font-semibold"
+                    />
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {countdownHideAfterDays === 1 ? 'dzień' : 'dni'}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground/80 italic">
+                    {countdownHideAfterDays === 0
+                      ? '(znika od razu po dniu wydarzenia)'
+                      : `(wyświetla się jeszcze przez ${countdownHideAfterDays} ${
+                          countdownHideAfterDays === 1 ? 'dzień' : 'dni'
+                        })`}
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="p-3 rounded-lg bg-gray-950 border border-gray-800 flex items-center justify-between">
               <span className="text-xs text-gray-400">Podgląd na pasku TV:</span>
               <CountdownBadgePreview
                 targetDate={countdownDate}
                 title={countdownTitle}
                 active={showCountdown}
+                autoHide={countdownAutoHide}
+                hideAfterDays={countdownHideAfterDays}
+                showWeather={showWeather}
               />
             </div>
           </CardContent>

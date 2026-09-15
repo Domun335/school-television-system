@@ -10,6 +10,8 @@ import {
   CloudLightning,
   CloudDrizzle,
   CalendarClock,
+  Wind,
+  Droplets,
 } from 'lucide-react'
 
 function WeatherIcon({ icon, className = 'size-5' }) {
@@ -33,14 +35,33 @@ function WeatherIcon({ icon, className = 'size-5' }) {
   }
 }
 
-function calculateCountdown(targetDateStr) {
+function calculateCountdown(targetDateStr, autoHide = false, hideAfterDays = 1) {
   if (!targetDateStr) return null
-  const target = new Date(targetDateStr)
-  if (isNaN(target.getTime())) return null
+  const parts = targetDateStr.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(isNaN)) return null
+  const [y, m, d] = parts
 
+  const targetStart = new Date(y, m - 1, d, 0, 0, 0)
+  const targetEnd = new Date(y, m - 1, d, 23, 59, 59, 999)
   const now = new Date()
-  const diffMs = target.getTime() - now.getTime()
 
+  // Jeśli włączone jest automatyczne ukrywanie, sprawdź czy minął termin wygaszenia
+  if (autoHide) {
+    const daysAllowed = Math.max(0, Number(hideAfterDays ?? 1))
+    const expiration = new Date(y, m - 1, d + daysAllowed, 23, 59, 59, 999)
+    if (now.getTime() > expiration.getTime()) {
+      return null
+    }
+  }
+
+  if (now.getTime() >= targetStart.getTime()) {
+    if (now.getTime() <= targetEnd.getTime()) {
+      return { label: 'To już dzisiaj!', isToday: true }
+    }
+    return { label: 'To już dzisiaj!', isToday: true }
+  }
+
+  const diffMs = targetStart.getTime() - now.getTime()
   if (diffMs <= 0) {
     return { label: 'To już dzisiaj!', isToday: true }
   }
@@ -69,7 +90,9 @@ export default function InfoBar({ luckyNumber, weather, showWeather = true, coun
   }, [])
 
   const countdownData =
-    countdown?.active && countdown?.date ? calculateCountdown(countdown.date) : null
+    countdown?.active && countdown?.date
+      ? calculateCountdown(countdown.date, countdown.autoHide, countdown.hideAfterDays)
+      : null
 
   return (
     <section className="w-full bg-linear-to-r from-gray-950 via-gray-900 to-gray-950 border-t-4 border-brand text-white flex items-center justify-between px-6 sm:px-12 py-3.5 shadow-2xl relative select-none">
@@ -119,7 +142,7 @@ export default function InfoBar({ luckyNumber, weather, showWeather = true, coun
       </div>
 
       <div className="ml-auto flex items-center gap-6">
-        {countdownData && (
+        {countdownData ? (
           <div className="hidden md:flex items-center gap-3 pr-6 border-r border-gray-800 animate-in fade-in duration-300">
             <div className="p-2 rounded-xl bg-brand/10 border border-brand/25 text-brand shrink-0">
               <CalendarClock className="size-5 text-brand" />
@@ -133,7 +156,30 @@ export default function InfoBar({ luckyNumber, weather, showWeather = true, coun
               </span>
             </div>
           </div>
-        )}
+        ) : showWeather && weather ? (
+          <div className="hidden md:flex items-center gap-3 pr-6 border-r border-gray-800 animate-in fade-in duration-300">
+            <div className="p-2 rounded-xl bg-brand/10 border border-brand/25 text-brand shrink-0">
+              <Wind className="size-5 text-brand" />
+            </div>
+            <div className="flex flex-col items-start leading-tight">
+              <span className="text-xs sm:text-sm font-bold text-brand uppercase tracking-wider truncate max-w-[240px] drop-shadow-xs">
+                Wiatr i Wilgotność
+              </span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md">
+                  {weather.windSpeed ?? 0}{' '}
+                  <span className="text-xs font-semibold text-gray-400">km/h</span>
+                </span>
+                <span className="text-xs text-gray-600 font-bold">•</span>
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md flex items-center gap-1">
+                  <Droplets className="size-3.5 text-sky-400 inline" />
+                  {weather.humidity ?? 0}
+                  <span className="text-xs font-semibold text-gray-400">%</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-col items-end">
           <div className="text-[11px] uppercase tracking-widest text-gray-400 mb-0.5 font-semibold">

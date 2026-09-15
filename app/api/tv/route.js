@@ -16,7 +16,7 @@ export async function GET() {
   let display = await Display.findOne()
     .sort({ _id: -1 })
     .select(
-      'leftContentType centerContentType rightContentType luckyNumber showNewsTicker colorTheme weatherCity weatherLat weatherLon showWeather countdownTitle countdownDate showCountdown',
+      'leftContentType centerContentType rightContentType luckyNumber showNewsTicker colorTheme weatherCity weatherLat weatherLon showWeather countdownTitle countdownDate showCountdown countdownAutoHide countdownHideAfterDays',
     )
     .lean()
 
@@ -35,6 +35,8 @@ export async function GET() {
       countdownTitle: '',
       countdownDate: '',
       showCountdown: false,
+      countdownAutoHide: false,
+      countdownHideAfterDays: 1,
     })
     await defaultDisplay.save()
     display = defaultDisplay.toObject()
@@ -83,24 +85,40 @@ export async function GET() {
       }).lean(),
     ])
 
-  return api.success({
-    display: {
-      id: display._id,
-      leftContentType: display.leftContentType || 'none',
-      centerContentType: display.centerContentType || 'none',
-      rightContentType: display.rightContentType || 'none',
-      luckyNumber: display.luckyNumber ?? 0,
-      showNewsTicker: display.showNewsTicker ?? true,
-      colorTheme: display.colorTheme || 'amber',
-      weatherCity: display.weatherCity || 'Warszawa',
-      showWeather: display.showWeather ?? true,
-      weather,
-      countdown: {
-        title: display.countdownTitle || '',
-        date: display.countdownDate || '',
-        active: Boolean(display.showCountdown && display.countdownDate),
+    let isCountdownActive = Boolean(display.showCountdown && display.countdownDate)
+    const autoHide = Boolean(display.countdownAutoHide)
+    const hideAfterDays = Number(display.countdownHideAfterDays ?? 1)
+
+    if (isCountdownActive && autoHide && display.countdownDate) {
+      const [y, m, d] = display.countdownDate.split('-').map(Number)
+      if (y && m && d) {
+        const expirationTime = new Date(y, m - 1, d + hideAfterDays, 23, 59, 59, 999).getTime()
+        if (Date.now() > expirationTime) {
+          isCountdownActive = false
+        }
+      }
+    }
+
+    return api.success({
+      display: {
+        id: display._id,
+        leftContentType: display.leftContentType || 'none',
+        centerContentType: display.centerContentType || 'none',
+        rightContentType: display.rightContentType || 'none',
+        luckyNumber: display.luckyNumber ?? 0,
+        showNewsTicker: display.showNewsTicker ?? true,
+        colorTheme: display.colorTheme || 'amber',
+        weatherCity: display.weatherCity || 'Warszawa',
+        showWeather: display.showWeather ?? true,
+        weather,
+        countdown: {
+          title: display.countdownTitle || '',
+          date: display.countdownDate || '',
+          autoHide,
+          hideAfterDays,
+          active: isCountdownActive,
+        },
       },
-    },
     announcements: announcements.map((item) => ({
       id: item._id,
       title: item.title,
