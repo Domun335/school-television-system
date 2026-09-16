@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 
 import { mutator, fetcher } from '@/lib/helpers'
 import { useState, useSyncExternalStore } from 'react'
@@ -484,9 +485,9 @@ export default function AdminPanel() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Lewa strona tablicy</label>
+              <label htmlFor="select-left" className="text-sm font-medium">Lewa strona tablicy</label>
               <Select value={leftContentType} onValueChange={setSelectedLeft} disabled={isMutating}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="select-left" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -500,13 +501,13 @@ export default function AdminPanel() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-brand">Centrum tablicy (Media)</label>
+              <label htmlFor="select-center" className="text-sm font-medium text-brand">Centrum tablicy (Media)</label>
               <Select
                 value={centerContentType}
                 onValueChange={setSelectedCenter}
                 disabled={isMutating}
               >
-                <SelectTrigger className="w-full border-brand/50">
+                <SelectTrigger id="select-center" className="w-full border-brand/50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -519,13 +520,13 @@ export default function AdminPanel() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Prawa strona tablicy</label>
+              <label htmlFor="select-right" className="text-sm font-medium">Prawa strona tablicy</label>
               <Select
                 value={rightContentType}
                 onValueChange={setSelectedRight}
                 disabled={isMutating}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="select-right" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -567,22 +568,12 @@ export default function AdminPanel() {
               <span className="text-xs font-medium text-muted-foreground">
                 {showNewsTicker ? 'Widoczny na tablicy' : 'Ukryty na tablicy'}
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showNewsTicker}
-                onClick={() => setSelectedShowTicker(!showNewsTicker)}
+              <ToggleSwitch
+                checked={showNewsTicker}
+                onChange={() => setSelectedShowTicker(!showNewsTicker)}
                 disabled={isMutating}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  showNewsTicker ? 'bg-brand' : 'bg-gray-700'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                    showNewsTicker ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+                ariaLabel="Włącz lub wyłącz pasek wiadomości na ekranie TV"
+              />
             </div>
           </div>
 
@@ -642,22 +633,12 @@ export default function AdminPanel() {
                 Aktualna temperatura i ikona stanu pogody wyświetlana w pasku TV (InfoBar).
               </CardDescription>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showWeather}
-              onClick={() => setSelectedShowWeather(!showWeather)}
+            <ToggleSwitch
+              checked={showWeather}
+              onChange={() => setSelectedShowWeather(!showWeather)}
               disabled={isMutating}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                showWeather ? 'bg-brand' : 'bg-gray-700'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                  showWeather ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+              ariaLabel="Włącz lub wyłącz wyświetlanie pogody na pasku TV"
+            />
           </CardHeader>
 
           <CardContent className="space-y-4">
@@ -690,22 +671,12 @@ export default function AdminPanel() {
                 w jego miejscu na pasku TV wyświetlane są parametry wiatru i wilgotności.
               </CardDescription>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showCountdown}
-              onClick={() => setSelectedShowCountdown(!showCountdown)}
+            <ToggleSwitch
+              checked={showCountdown}
+              onChange={() => setSelectedShowCountdown(!showCountdown)}
               disabled={isMutating}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                showCountdown ? 'bg-brand' : 'bg-gray-700'
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                  showCountdown ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+              ariaLabel="Włącz lub wyłącz licznik odliczania na pasku TV"
+            />
           </CardHeader>
 
           <CardContent className="space-y-4">
@@ -742,22 +713,13 @@ export default function AdminPanel() {
                     Wyłącza licznik po upływie określonej liczby dni od daty docelowej.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={countdownAutoHide}
-                  onClick={() => setSelectedCountdownAutoHide(!countdownAutoHide)}
+                <ToggleSwitch
+                  checked={countdownAutoHide && showCountdown}
+                  onChange={() => setSelectedCountdownAutoHide(!countdownAutoHide)}
                   disabled={isMutating || !showCountdown}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                    countdownAutoHide && showCountdown ? 'bg-brand' : 'bg-gray-700'
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                      countdownAutoHide && showCountdown ? 'translate-x-4' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                  ariaLabel="Automatycznie wyłącz licznik po upływie daty"
+                  size="sm"
+                />
               </div>
 
               {countdownAutoHide && (

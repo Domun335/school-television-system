@@ -40,7 +40,8 @@ export default function Login() {
                   name="name"
                   id="name"
                   type="text"
-                  placeholder="Nazwa"
+                  placeholder="Nazwa użytkownika"
+                  autoComplete="username"
                   aria-invalid={!!state?.errors?.name}
                 />
                 {state?.errors?.name && <FieldError>{state.errors.name}</FieldError>}
@@ -56,6 +57,7 @@ export default function Login() {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Hasło"
+                    autoComplete="current-password"
                     className="pr-8"
                     aria-invalid={!!state?.errors?.password}
                   />

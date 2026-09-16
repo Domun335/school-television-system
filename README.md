@@ -100,7 +100,7 @@ npm run start
 
 ## 📄 Licencja
 
-Projekt nie posiada zdefiniowanej licencji. Wszelkie prawa zastrzeżone © 2026 Domun335.
+Projekt jest udostępniony na licencji **MIT**. Szczegóły znajdziesz w pliku [LICENSE](./LICENSE).
 
 ---
 

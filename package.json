@@ -1,6 +1,13 @@
 {
   "name": "school-television-system",
   "version": "2.2.1",
+  "description": "System zarządzania treścią dla szkolnej telewizji wewnętrznej zbudowany w Next.js",
+  "author": "Domun335",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Domun335/school-television-system.git"
+  },
+  "keywords": ["school", "tv", "digital-signage", "nextjs", "announcements", "substitutions"],
   "private": true,
   "scripts": {
     "dev": "next dev",

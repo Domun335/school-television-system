@@ -220,9 +220,7 @@ export default function AppSidebar({ ...props }) {
 
       <SidebarFooter>
         <UserSidebar />
-        <p className="text-[10px] text-center text-muted-foreground/70 mt-1">
-          Dominik Zwoliński © 2026
-        </p>
+        <p className="text-[10px] text-center text-muted-foreground/70 mt-1">Dominik Zwoliński</p>
       </SidebarFooter>
     </Sidebar>
   )

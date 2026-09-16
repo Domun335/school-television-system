@@ -9,7 +9,8 @@ const inter = Inter({
 
 export const metadata = {
   title: 'School TV System',
-  description: 'School TV Application',
+  description:
+    'System zarządzania treścią dla szkolnej telewizji wewnętrznej - ogłoszenia, zastępstwa, galeria, pasek informacyjny i więcej.',
 }
 
 export default function RootLayout({ children }) {
