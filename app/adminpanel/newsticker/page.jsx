@@ -1,9 +1,10 @@
 'use client'
 
-import { Spinner } from '@/components/ui/spinner'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
 import NewsCreateSheet from '@/components/crud/NewsCreateSheet'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import AdminErrorState from '@/components/admin/AdminErrorState'
 import { GenericDataTable } from '@/components/admin/GenericDataTable'
 import { fetcher } from '@/lib/helpers'
 import { columns } from './columns'
@@ -14,24 +15,35 @@ export default function AdminNewsTicker() {
   const { data: news, error, isLoading, mutate } = useSWR('/api/news', fetcher)
   const [open, setOpen] = useState(false)
 
-  if (isLoading) return <Spinner className="m-auto size-16" />
-  if (error) return <h1 className="text-4xl m-auto">Error 500</h1>
+  if (error) {
+    return (
+      <AdminErrorState
+        title="Nie udało się załadować paska wiadomości"
+        onRetry={() => mutate()}
+      />
+    )
+  }
 
   return (
     <>
-      <main className="container mx-auto px-4 max-w-6xl">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl my-6 font-bold">Zarządzaj paskiem wiadomości</h1>
+      <main className="w-full flex flex-col gap-6 pb-12">
+        <AdminPageHeader
+          title="Pasek wiadomości"
+          description="Krótkie komunikaty przewijające się u dołu ekranu telewizora."
+          actions={
+            <Button onClick={() => setOpen(true)} className="cursor-pointer">
+              <Plus data-icon="inline-start" />
+              Dodaj wiadomość
+            </Button>
+          }
+        />
 
-          <Button variant="outline" onClick={() => setOpen(true)} className="cursor-pointer">
-            Dodaj wiadomość
-          </Button>
-        </header>
         <GenericDataTable
-          data={news}
+          data={news || []}
+          isLoading={isLoading}
           columns={columns(mutate)}
-          searchPlaceholder="Filtruj pasek wiadomości..."
-          emptyMessage="Brak wiadomości w pasku."
+          searchPlaceholder="Filtruj wiadomości..."
+          emptyMessage="Brak wiadomości na pasku."
         />
       </main>
 

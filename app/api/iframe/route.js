@@ -27,7 +27,7 @@ export async function GET() {
 export const PATCH = withAuth(async (request, { session }) => {
   const rateCheck = rateLimit(`iframe_patch:${session.userId}`, 30, 60000)
   if (!rateCheck.success) {
-    return api.badRequest({ message: 'Zbyt wiele żądań. Odczekaj chwilę.' })
+    return api.tooManyRequests('Zbyt wiele żądań. Odczekaj chwilę.')
   }
 
   const body = await request.json()

@@ -50,11 +50,15 @@ export default function PdfViewer({ path, timePerSlide }) {
 
   let scaleWidth = 0
   if (pageDimensions && containerSize.width > 0) {
-    const scaleW = containerSize.width / pageDimensions.width
-    const scaleH = containerSize.height / pageDimensions.height
+    const availableWidth = Math.max(0, containerSize.width - 32)
+    const availableHeight = Math.max(0, containerSize.height - 32)
+    const scaleW = availableWidth / pageDimensions.width
+    const scaleH = availableHeight / pageDimensions.height
     const finalScale = Math.min(scaleW, scaleH)
     scaleWidth = pageDimensions.width * finalScale
   }
+
+  const safePageNumber = numPages > 0 ? Math.min(currentPage, numPages) : 1
 
   return (
     <div
@@ -63,7 +67,7 @@ export default function PdfViewer({ path, timePerSlide }) {
     >
       <Document file={path} onLoadSuccess={onDocumentLoadSuccess}>
         <Page
-          pageNumber={currentPage}
+          pageNumber={safePageNumber}
           width={scaleWidth || undefined}
           onLoadSuccess={onPageLoadSuccess}
           renderAnnotationLayer={false}

@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import RichTextToolbar from '@/components/ui/RichTextToolbar'
 import FormattedContent from '@/components/display/FormattedContent'
-import { Link2, QrCode } from 'lucide-react'
+import { CalendarOff, Link2, QrCode, X } from 'lucide-react'
 
 import useSWRMutation from 'swr/mutation'
 import { mutator } from '@/lib/helpers'
@@ -29,6 +29,7 @@ function TextContentForm({ data, setOpen, mutate, endpoint, successMessage }) {
   const [titleValue, setTitleValue] = useState(data?.title || '')
   const [contentValue, setContentValue] = useState(data?.content || '')
   const [linkUrlValue, setLinkUrlValue] = useState(data?.linkUrl || '')
+  const [expiresAtValue, setExpiresAtValue] = useState(data?.expiresAt || '')
   const [isPreview, setIsPreview] = useState(false)
   const [error, setError] = useState(null)
   const textareaRef = useRef(null)
@@ -38,6 +39,7 @@ function TextContentForm({ data, setOpen, mutate, endpoint, successMessage }) {
     setTitleValue(data?.title || '')
     setContentValue(data?.content || '')
     setLinkUrlValue(data?.linkUrl || '')
+    setExpiresAtValue(data?.expiresAt || '')
     setIsPreview(false)
     setError(null)
   }
@@ -60,6 +62,7 @@ function TextContentForm({ data, setOpen, mutate, endpoint, successMessage }) {
 
       if (isAnnouncement) {
         payload.linkUrl = linkUrlValue.trim()
+        payload.expiresAt = expiresAtValue
       }
 
       const res = await trigger({
@@ -77,6 +80,7 @@ function TextContentForm({ data, setOpen, mutate, endpoint, successMessage }) {
             : resData?.message?.title?.[0] ||
               resData?.message?.content?.[0] ||
               resData?.message?.linkUrl?.[0] ||
+              resData?.message?.expiresAt?.[0] ||
               'Wystąpił błąd walidacji'
         toast.error(errMsg)
         return
@@ -175,6 +179,55 @@ function TextContentForm({ data, setOpen, mutate, endpoint, successMessage }) {
             </FieldError>
           </FieldContent>
         </Field>
+
+        {isAnnouncement && (
+          <Field data-invalid={!!error?.expiresAt}>
+            <div className="flex items-center justify-between">
+              <FieldLabel className="flex items-center gap-1.5">
+                <CalendarOff className="size-3.5 text-brand" />
+                <span>Wyświetlaj do dnia</span>
+              </FieldLabel>
+              <span className="text-[11px] text-muted-foreground">Opcjonalnie</span>
+            </div>
+            <FieldContent>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="itemExpiresAt"
+                  type="date"
+                  value={expiresAtValue}
+                  onChange={(e) => {
+                    setExpiresAtValue(e.target.value)
+                    if (error?.expiresAt) setError((prev) => ({ ...prev, expiresAt: null }))
+                  }}
+                  disabled={isMutating}
+                  className="flex-1"
+                  aria-invalid={!!error?.expiresAt}
+                />
+                {expiresAtValue && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setExpiresAtValue('')}
+                    disabled={isMutating}
+                    className="cursor-pointer shrink-0"
+                    title="Wyczyść datę (bezterminowo)"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Po tym dniu ogłoszenie samo zniknie z ekranów TV. Puste pole = bezterminowo.
+              </p>
+              <FieldError>
+                {error?.expiresAt?.map((msg, i) => (
+                  <p key={i}>{msg}</p>
+                ))}
+              </FieldError>
+            </FieldContent>
+          </Field>
+        )}
 
         {isAnnouncement && (
           <Field data-invalid={!!error?.linkUrl}>

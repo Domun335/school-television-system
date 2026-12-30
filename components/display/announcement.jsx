@@ -25,7 +25,7 @@ export default function Announcements({ data: initialData, isLoading: initialLoa
   const announcements = initialData !== undefined ? initialData : swrData || []
   const isLoading = initialLoading !== undefined ? initialLoading : swrLoading
 
-  const { currentIndex: displayIndex, fade } = useTvCarousel(announcements.length, 8000, 350)
+  const { currentIndex: displayIndex, fade } = useTvCarousel(announcements.length, 9000, 300)
   const [qrCodeUrl, setQrCodeUrl] = useState(null)
 
   const current = announcements[displayIndex]
@@ -77,7 +77,7 @@ export default function Announcements({ data: initialData, isLoading: initialLoa
   if (announcements.length === 0) return null
 
   return (
-    <section className="p-2 md:p-3 flex flex-col gap-3 h-full w-full max-w-lg mx-auto">
+    <section className="p-1.5 flex flex-col gap-3 h-full w-full">
       <DisplaySectionHeader
         icon={Megaphone}
         title="Ogłoszenia"
@@ -85,56 +85,50 @@ export default function Announcements({ data: initialData, isLoading: initialLoa
         total={announcements.length}
       />
 
-      <div
-        className={`bg-linear-to-br from-gray-800/90 to-gray-900/95 backdrop-blur-md rounded-xl p-6 flex-1 border-2 border-brand/80 shadow-2xl shadow-brand/15 overflow-hidden flex flex-col justify-between transition-opacity duration-350 ${
-          fade ? 'opacity-100' : 'opacity-20'
+      <article
+        className={`bg-[#121621] border border-white/10 rounded-2xl p-6 flex-1 min-h-0 overflow-hidden flex flex-col justify-between transition-opacity duration-300 ${
+          fade ? 'opacity-100' : 'opacity-15'
         }`}
       >
-        <div className="space-y-4 flex-1 flex flex-col">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1">
-              <p className="text-gray-400 text-xs uppercase tracking-wider font-medium mb-1">
-                Tytuł ogłoszenia
-              </p>
-              <h3 className="text-2xl font-extrabold text-brand drop-shadow-md line-clamp-2">
+        <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+              <div className="h-1 w-12 rounded-full bg-brand" />
+              <h3 className="text-2xl xl:text-3xl font-extrabold text-white leading-snug line-clamp-3">
                 {current?.title}
               </h3>
             </div>
             {qrCodeUrl && (
-              <div className="shrink-0 flex flex-col items-center bg-white p-1.5 rounded-xl shadow-lg border border-gray-200 animate-in fade-in zoom-in-95 duration-300">
+              <div className="shrink-0 flex flex-col items-center bg-white p-1.5 rounded-xl">
                 <img
                   src={qrCodeUrl}
                   alt="Zeskanuj kod QR"
-                  className="size-20 md:size-24 rounded-md object-contain"
+                  className="size-20 xl:size-24 rounded-md object-contain"
                 />
-                <span className="text-[9px] text-gray-900 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
-                  <QrCode className="size-3 text-brand" /> Zeskanuj
+                <span className="text-[10px] text-zinc-900 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
+                  <QrCode className="size-3" /> Zeskanuj
                 </span>
               </div>
             )}
           </div>
 
-          <div className="pt-3 border-t border-gray-700/60 flex-1 flex flex-col overflow-y-auto">
-            <p className="text-gray-400 text-xs uppercase tracking-wider font-medium mb-2">Treść</p>
-            <FormattedContent
-              content={current?.content}
-              className="text-lg text-gray-100 flex-1 leading-relaxed"
-            />
+          <div className="pt-4 border-t border-white/10 flex-1 min-h-0 overflow-hidden">
+            <FormattedContent content={current?.content} size="tv" />
           </div>
         </div>
 
         {current?.createdAt && (
-          <div className="pt-3 text-[11px] text-gray-400 text-right border-t border-gray-700/40 mt-3">
-            Opublikowano: {current.createdAt}
+          <div className="pt-3 text-xs text-zinc-500 text-right border-t border-white/10 mt-3 font-mono tabular-nums">
+            {current.createdAt}
           </div>
         )}
-      </div>
+      </article>
 
       {announcements.length > 1 && (
-        <div className="bg-gray-900/80 rounded-xl p-2.5 px-3 border border-gray-700/60 backdrop-blur-xs flex items-center justify-between text-xs">
-          <span className="text-gray-400 font-medium">Następnie:</span>
-          <span className="text-gray-200 font-medium truncate ml-2">
-            <strong className="text-brand">{nextAnnouncement?.title}</strong>
+        <div className="bg-[#121621] border border-white/10 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs xl:text-sm">
+          <span className="text-zinc-400 shrink-0">Następnie:</span>
+          <span className="text-white font-semibold truncate">
+            {nextAnnouncement?.title}
           </span>
         </div>
       )}

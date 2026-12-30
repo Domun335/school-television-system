@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Users,
   ShieldAlert,
+  Download,
 } from 'lucide-react'
 
 import {
@@ -189,6 +190,15 @@ export default function AppSidebar({ ...props }) {
                       <ShieldAlert className="size-4 text-muted-foreground" />
                       <span>Dziennik aktywności</span>
                     </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild className="transition-colors cursor-pointer hover:bg-accent">
+                    <a href="/api/backup" download className="flex items-center gap-2.5">
+                      <Download className="size-4 text-muted-foreground" />
+                      <span>Kopia zapasowa (JSON)</span>
+                    </a>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

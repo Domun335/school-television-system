@@ -1,5 +1,6 @@
 import { Display } from '@/lib/models/display'
 import { logAudit } from '@/lib/models/auditLog'
+import { getSchoolDateTime } from '@/lib/formatDate'
 import { withAuth } from '@/lib/api/withAuth'
 import * as api from '@/lib/api/apiResponse'
 
@@ -12,6 +13,7 @@ export const PATCH = withAuth(async (request, { session }) => {
   }
 
   try {
+    const { date: todayStr } = getSchoolDateTime()
     let display = await Display.findOne().sort({ _id: -1 })
     if (!display) {
       display = new Display({
@@ -19,9 +21,12 @@ export const PATCH = withAuth(async (request, { session }) => {
         centerContentType: 'none',
         rightContentType: 'none',
         luckyNumber,
+        autoLuckyNumberLastDate: todayStr,
       })
     } else {
       display.luckyNumber = luckyNumber
+      // Mark today as handled so auto-draw will not overwrite manual choice
+      display.autoLuckyNumberLastDate = todayStr
     }
 
     await display.save()

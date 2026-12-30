@@ -4,6 +4,10 @@ import { AuditLog } from '@/lib/models/auditLog'
 import { connectToDB } from '@/lib/mongoose'
 import { formatDate } from '@/lib/formatDate'
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export const GET = withAuth(
   async (request) => {
     await connectToDB()
@@ -14,8 +18,10 @@ export const GET = withAuth(
     const search = searchParams.get('search')
     const fromDate = searchParams.get('fromDate')
     const toDate = searchParams.get('toDate')
-    const limit = Math.min(parseInt(searchParams.get('limit') || '100', 10), 300)
-    const page = Math.max(parseInt(searchParams.get('page') || '1', 10), 1)
+    const parsedLimit = parseInt(searchParams.get('limit') || '100', 10)
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10)
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 300) : 100
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
     const skip = (page - 1) * limit
 
     const filter = {}
@@ -29,19 +35,27 @@ export const GET = withAuth(
     }
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i')
+      const regex = new RegExp(escapeRegex(search.trim()), 'i')
       filter.$or = [{ details: regex }, { userName: regex }, { resource: regex }]
     }
 
     if (fromDate || toDate) {
       filter.createdAt = {}
       if (fromDate) {
-        filter.createdAt.$gte = new Date(fromDate)
+        const from = new Date(fromDate)
+        if (!Number.isNaN(from.getTime())) {
+          filter.createdAt.$gte = from
+        }
       }
       if (toDate) {
         const to = new Date(toDate)
-        to.setHours(23, 59, 59, 999)
-        filter.createdAt.$lte = to
+        if (!Number.isNaN(to.getTime())) {
+          to.setHours(23, 59, 59, 999)
+          filter.createdAt.$lte = to
+        }
+      }
+      if (Object.keys(filter.createdAt).length === 0) {
+        delete filter.createdAt
       }
     }
 
@@ -50,7 +64,7 @@ export const GET = withAuth(
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('userId', 'username name')
+        .populate('userId', 'name')
         .lean(),
       AuditLog.countDocuments(filter),
     ])
@@ -65,7 +79,7 @@ export const GET = withAuth(
         resource: log.resource,
         resourceId: log.resourceId || '',
         details: log.details || '',
-        userName: log.userId?.username || log.userName || 'System',
+        userName: log.userId?.name || log.userName || 'System',
         createdAt: formatDate(log.createdAt),
         rawDate: log.createdAt,
       })),

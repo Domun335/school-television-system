@@ -12,19 +12,26 @@ const isSafeWebUrl = (val) => {
   if (!val) return true
   try {
     const url = new URL(val)
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-    const host = url.hostname.toLowerCase()
-    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0') {
-      return false
-    }
-    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return false
-    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return false
-    if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return false
-    if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) return false
-    return true
+    // Allow http/https including local LAN/intranet school addresses
+    return url.protocol === 'http:' || url.protocol === 'https:'
   } catch {
     return false
   }
+}
+
+const isOptionalDateString = (val) => {
+  if (!val) return true
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  )
 }
 
 export const IframeSchema = z.object({
@@ -32,7 +39,7 @@ export const IframeSchema = z.object({
     .string()
     .trim()
     .refine(isSafeWebUrl, {
-      message: 'Nieprawidłowy lub niedozwolony adres URL (musi zaczynać się od http:// lub https:// i prowadzić do domeny publicznej)',
+      message: 'Nieprawidłowy adres URL (musi zaczynać się od http:// lub https://)',
     })
     .default(''),
   style: z
@@ -44,6 +51,52 @@ export const IframeSchema = z.object({
     )
     .optional()
     .default(''),
+})
+
+const isTimeString = (val) => /^([01]\d|2[0-3]):[0-5]\d$/.test(val)
+
+export const DisplayUpdateSchema = z.object({
+  leftContentType: z.enum(['none', 'announcement', 'substitutions', 'gallery', 'iframe']).optional(),
+  centerContentType: z.enum(['none', 'presentation', 'image', 'video']).optional(),
+  rightContentType: z.enum(['none', 'announcement', 'substitutions', 'gallery', 'iframe']).optional(),
+  showNewsTicker: z.boolean().optional(),
+  colorTheme: z.enum(['amber', 'blue', 'emerald', 'rose', 'violet', 'cyan', 'orange']).optional(),
+  weatherCity: z.string().trim().max(80).optional(),
+  weatherLat: z.coerce.number().min(-90).max(90).optional(),
+  weatherLon: z.coerce.number().min(-180).max(180).optional(),
+  showWeather: z.boolean().optional(),
+  countdownTitle: z.string().trim().max(100).optional(),
+  countdownDate: z
+    .string()
+    .trim()
+    .refine(isOptionalDateString, { message: 'Nieprawidłowy format daty (RRRR-MM-DD)' })
+    .optional(),
+  showCountdown: z.boolean().optional(),
+  countdownAutoHide: z.boolean().optional(),
+  countdownHideAfterDays: z.coerce.number().int().min(0).max(365).optional(),
+  showBellCountdown: z.boolean().optional(),
+  urgentActive: z.boolean().optional(),
+  urgentMessage: z.string().trim().max(300).optional(),
+  urgentMode: z.enum(['banner', 'fullscreen']).optional(),
+  nightModeEnabled: z.boolean().optional(),
+  schoolStartTime: z
+    .string()
+    .trim()
+    .refine(isTimeString, { message: 'Nieprawidłowa godzina (GG:MM)' })
+    .optional(),
+  schoolEndTime: z
+    .string()
+    .trim()
+    .refine(isTimeString, { message: 'Nieprawidłowa godzina (GG:MM)' })
+    .optional(),
+  nightModeWeekends: z.boolean().optional(),
+  autoLuckyNumber: z.boolean().optional(),
+  autoLuckyNumberMax: z.coerce.number().int().min(1).max(99).optional(),
+  autoLuckyNumberTime: z
+    .string()
+    .trim()
+    .refine(isTimeString, { message: 'Nieprawidłowa godzina (GG:MM)' })
+    .optional(),
 })
 
 export const NewsSchema = z.object({
@@ -71,6 +124,12 @@ export const AnnouncementSchema = z.object({
     )
     .optional()
     .default(''),
+  expiresAt: z
+    .string()
+    .trim()
+    .refine(isOptionalDateString, { message: 'Nieprawidłowa data wygaśnięcia (RRRR-MM-DD)' })
+    .optional()
+    .default(''),
 })
 
 export const SubstitutionSchema = z.object({
@@ -81,8 +140,9 @@ export const SubstitutionSchema = z.object({
   room: z
     .string()
     .trim()
-    .min(1, { message: 'Sala nie może być pusta.' })
-    .max(30, { message: 'Sala może mieć maksymalnie 30 znaków.' }),
+    .max(30, { message: 'Sala może mieć maksymalnie 30 znaków.' })
+    .optional()
+    .default(''),
   startTime: z
     .string()
     .trim()
@@ -103,6 +163,12 @@ export const SubstitutionSchema = z.object({
     .string()
     .trim()
     .max(300, { message: 'Uwagi mogą mieć maksymalnie 300 znaków.' })
+    .optional()
+    .default(''),
+  date: z
+    .string()
+    .trim()
+    .refine(isOptionalDateString, { message: 'Nieprawidłowa data zastępstwa (RRRR-MM-DD)' })
     .optional()
     .default(''),
 })

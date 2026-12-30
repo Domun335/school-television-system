@@ -37,9 +37,9 @@ export default function Iframe({ data: initialData, isLoading: initialLoading })
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center h-full w-full max-w-md mx-auto bg-gray-900/60 border border-gray-800/80 rounded-2xl backdrop-blur-xs">
         <Globe className="size-12 text-gray-500 mb-3 stroke-[1.5]" />
-        <h3 className="text-base font-bold text-gray-200">Komponent Iframe</h3>
+        <h3 className="text-base font-bold text-gray-200">Strona internetowa</h3>
         <p className="text-xs text-gray-400 mt-1 max-w-xs leading-relaxed">
-          Skonfiguruj adres URL lub wklej link do posta (np. Instagram, YouTube, strona WWW) w panelu administracyjnym.
+          Dodaj adres strony (np. plan lekcji, Instagram lub YouTube) w panelu administracyjnym.
         </p>
       </div>
     )

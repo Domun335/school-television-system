@@ -1,9 +1,10 @@
 'use client'
 
-import { Spinner } from '@/components/ui/spinner'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
 import UserCreateSheet from '@/components/crud/UserCreateSheet'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import AdminErrorState from '@/components/admin/AdminErrorState'
 import { GenericDataTable } from '@/components/admin/GenericDataTable'
 import { fetcher } from '@/lib/helpers'
 import { columns } from './columns'
@@ -14,21 +15,32 @@ export default function Users() {
   const { data: users, error, isLoading, mutate } = useSWR('/api/users', fetcher)
   const [open, setOpen] = useState(false)
 
-  if (isLoading) return <Spinner className="m-auto size-16" />
-  if (error) return <h1 className="text-4xl m-auto">Error 500</h1>
+  if (error) {
+    return (
+      <AdminErrorState
+        title="Nie udało się załadować listy użytkowników"
+        onRetry={() => mutate()}
+      />
+    )
+  }
 
   return (
     <>
-      <main className="container mx-auto px-4 max-w-5xl">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl my-6 font-bold">Zarządzaj użytkownikami</h1>
+      <main className="w-full flex flex-col gap-6 pb-12">
+        <AdminPageHeader
+          title="Użytkownicy"
+          description="Zarządzaj kontami administratorów oraz edytorów (np. sekretariatu)."
+          actions={
+            <Button onClick={() => setOpen(true)} className="cursor-pointer">
+              <Plus data-icon="inline-start" />
+              Dodaj użytkownika
+            </Button>
+          }
+        />
 
-          <Button variant="outline" onClick={() => setOpen(true)} className="cursor-pointer">
-            Dodaj użytkownika
-          </Button>
-        </header>
         <GenericDataTable
-          data={users}
+          data={users || []}
+          isLoading={isLoading}
           columns={columns(mutate)}
           searchPlaceholder="Filtruj użytkowników..."
           emptyMessage="Brak użytkowników w systemie."

@@ -1,5 +1,6 @@
 import { connectToDB } from '@/lib/mongoose'
 import { Gallery } from '@/lib/models/gallery'
+import mongoose from 'mongoose'
 import { writeFile, unlink, mkdir } from 'fs/promises'
 import { join, extname } from 'path'
 import crypto from 'crypto'
@@ -81,6 +82,9 @@ export const POST = withAuth(async (request, { session }) => {
 export const DELETE = withAuth(async (request, { session }) => {
   try {
     const { id } = await request.json()
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return api.badRequest('Nieprawidłowy identyfikator obrazu')
+    }
 
     const image = await Gallery.findById(id).select('path title').lean()
 

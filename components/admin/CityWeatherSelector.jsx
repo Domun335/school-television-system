@@ -65,6 +65,7 @@ export default function CityWeatherSelector({
   const [showAdvanced, setShowAdvanced] = useState(false)
 
   const [preview, setPreview] = useState(null)
+  const [previewUnavailable, setPreviewUnavailable] = useState(false)
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
   const [, startTransition] = useTransition()
 
@@ -85,11 +86,17 @@ export default function CityWeatherSelector({
         )
         if (res.ok) {
           const data = await res.json()
-          setPreview(data)
+          setPreview(data || null)
+          setPreviewUnavailable(!data)
+        } else {
+          setPreview(null)
+          setPreviewUnavailable(true)
         }
       } catch (err) {
         if (err.name !== 'AbortError') {
           console.error('Błąd pobierania podglądu pogody:', err)
+          setPreview(null)
+          setPreviewUnavailable(true)
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -184,10 +191,16 @@ export default function CityWeatherSelector({
       )
       if (res.ok) {
         const data = await res.json()
-        setPreview(data)
+        setPreview(data || null)
+        setPreviewUnavailable(!data)
+      } else {
+        setPreview(null)
+        setPreviewUnavailable(true)
       }
     } catch (err) {
       console.error('Błąd odświeżania podglądu:', err)
+      setPreview(null)
+      setPreviewUnavailable(true)
     } finally {
       setIsLoadingPreview(false)
     }
@@ -348,7 +361,7 @@ export default function CityWeatherSelector({
         </div>
 
         {/* Live Weather Box */}
-        {preview && (
+        {preview ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div className="flex items-center gap-3 p-2.5 rounded-lg bg-background/60 border border-border/50 sm:col-span-1">
               <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20 shrink-0">
@@ -402,7 +415,11 @@ export default function CityWeatherSelector({
               </div>
             </div>
           </div>
-        )}
+        ) : previewUnavailable ? (
+          <p className="text-xs text-muted-foreground italic pt-1">
+            Podgląd pogody jest chwilowo niedostępny (brak połączenia z internetem lub serwisem pogodowym).
+          </p>
+        ) : null}
       </div>
 
       {/* Collapsible Advanced Coordinates Manual Input */}

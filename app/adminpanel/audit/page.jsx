@@ -4,18 +4,20 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { fetcher } from '@/lib/helpers'
 import { GenericDataTable } from '@/components/admin/GenericDataTable'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import AdminErrorState from '@/components/admin/AdminErrorState'
 import { columns } from './columns'
-import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ShieldAlert, RefreshCw, Search, Filter } from 'lucide-react'
+import { RefreshCw, Search, Filter } from 'lucide-react'
 
 export default function AuditLogPage() {
   const [actionFilter, setActionFilter] = useState('all')
@@ -35,34 +37,41 @@ export default function AuditLogPage() {
 
   const logs = data?.logs || []
 
+  if (error) {
+    return (
+      <AdminErrorState
+        title="Brak dostępu lub błąd ładowania dziennika"
+        description="Tylko administratorzy mogą przeglądać dziennik zdarzeń."
+        onRetry={() => mutate()}
+      />
+    )
+  }
+
   return (
-    <main className="container mx-auto px-4 max-w-7xl pb-12">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 my-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <ShieldAlert className="size-6 text-brand" />
-            Dziennik Zdarzeń (Audit Log)
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Historia operacji administracyjnych, modyfikacji danych i bezpieczeństwa systemu.
-          </p>
-        </div>
+    <main className="w-full flex flex-col gap-6 pb-12">
+      <AdminPageHeader
+        title="Dziennik aktywności"
+        description="Historia operacji, modyfikacji treści i logowań (ostatnie 30 dni)."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => mutate()}
+            disabled={isValidating}
+            className="cursor-pointer"
+          >
+            <RefreshCw
+              data-icon="inline-start"
+              className={isValidating ? 'animate-spin' : undefined}
+            />
+            Odśwież
+          </Button>
+        }
+      />
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => mutate()}
-          disabled={isValidating}
-          className="gap-1.5 cursor-pointer self-start sm:self-auto"
-        >
-          <RefreshCw className={`size-3.5 ${isValidating ? 'animate-spin text-brand' : ''}`} />
-          Odśwież
-        </Button>
-      </header>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 p-4 rounded-xl border bg-card/60 backdrop-blur-xs">
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl border bg-card">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Filter className="size-3.5 text-brand" /> Rodzaj akcji
           </label>
           <Select value={actionFilter} onValueChange={setActionFilter}>
@@ -70,17 +79,19 @@ export default function AuditLogPage() {
               <SelectValue placeholder="Wszystkie akcje" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Wszystkie akcje</SelectItem>
-              <SelectItem value="CREATE">Utworzenie (CREATE)</SelectItem>
-              <SelectItem value="UPDATE">Edycja (UPDATE)</SelectItem>
-              <SelectItem value="DELETE">Usunięcie (DELETE)</SelectItem>
-              <SelectItem value="LOGIN">Logowanie (LOGIN)</SelectItem>
+              <SelectGroup>
+                <SelectItem value="all">Wszystkie akcje</SelectItem>
+                <SelectItem value="CREATE">Utworzenie</SelectItem>
+                <SelectItem value="UPDATE">Edycja</SelectItem>
+                <SelectItem value="DELETE">Usunięcie</SelectItem>
+                <SelectItem value="LOGIN">Logowanie</SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Filter className="size-3.5 text-brand" /> Zasób
           </label>
           <Select value={resourceFilter} onValueChange={setResourceFilter}>
@@ -88,21 +99,23 @@ export default function AuditLogPage() {
               <SelectValue placeholder="Wszystkie zasoby" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Wszystkie zasoby</SelectItem>
-              <SelectItem value="Announcement">Ogłoszenia (Announcement)</SelectItem>
-              <SelectItem value="Substitution">Zastępstwa (Substitution)</SelectItem>
-              <SelectItem value="Display">Układ TV (Display)</SelectItem>
-              <SelectItem value="User">Użytkownicy (User)</SelectItem>
-              <SelectItem value="Gallery">Galeria (Gallery)</SelectItem>
-              <SelectItem value="Iframe">Iframe</SelectItem>
-              <SelectItem value="CenterContent">Środkowy moduł</SelectItem>
-              <SelectItem value="Auth">Autoryzacja (Auth)</SelectItem>
+              <SelectGroup>
+                <SelectItem value="all">Wszystkie zasoby</SelectItem>
+                <SelectItem value="Announcement">Ogłoszenia</SelectItem>
+                <SelectItem value="Substitution">Zastępstwa</SelectItem>
+                <SelectItem value="Display">Układ TV</SelectItem>
+                <SelectItem value="User">Użytkownicy</SelectItem>
+                <SelectItem value="Gallery">Galeria</SelectItem>
+                <SelectItem value="Iframe">Osadzona strona</SelectItem>
+                <SelectItem value="CenterContent">Treść centralna</SelectItem>
+                <SelectItem value="Auth">Logowanie</SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
             <Search className="size-3.5 text-brand" /> Szukaj w zdarzeniach
           </label>
           <Input
@@ -113,26 +126,13 @@ export default function AuditLogPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center">
-          <Spinner className="size-10 text-brand" />
-          <p className="text-sm text-muted-foreground mt-3">Wczytywanie dziennika zdarzeń...</p>
-        </div>
-      ) : error ? (
-        <div className="p-8 text-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400">
-          <p className="font-semibold">Brak dostępu lub błąd serwera</p>
-          <p className="text-xs mt-1">
-            Tylko administratorzy mają uprawnienia do przeglądania dziennika audytu.
-          </p>
-        </div>
-      ) : (
-        <GenericDataTable
-          data={logs}
-          columns={columns}
-          searchPlaceholder="Filtruj widoczne wiersze..."
-          emptyMessage="Brak zdarzeń spełniających wybrane kryteria."
-        />
-      )}
+      <GenericDataTable
+        data={logs}
+        isLoading={isLoading}
+        columns={columns}
+        searchPlaceholder="Filtruj widoczne wiersze..."
+        emptyMessage="Brak zdarzeń spełniających wybrane kryteria."
+      />
     </main>
   )
 }

@@ -1,12 +1,15 @@
 'use client'
 
-import { NotebookText, Calendar, Clock, MapPin, UserCheck, Info } from 'lucide-react'
+import { NotebookText, Calendar, MapPin, UserCheck, Info } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { fetcher } from '@/lib/helpers'
+import { toDateInputValue } from '@/lib/formatDate'
 import { useTvCarousel } from '@/hooks/useTvCarousel'
 import DisplaySectionHeader from '@/components/display/DisplaySectionHeader'
 import CarouselProgress from '@/components/display/CarouselProgress'
 import useSWR from 'swr'
+
+const ITEMS_PER_PAGE = 3
 
 export default function Substitutions({ data: initialData, isLoading: initialLoading }) {
   const shouldFetch = initialData === undefined
@@ -22,7 +25,8 @@ export default function Substitutions({ data: initialData, isLoading: initialLoa
   const substitutions = initialData !== undefined ? initialData : swrData || []
   const isLoading = initialLoading !== undefined ? initialLoading : swrLoading
 
-  const { currentIndex: displayIndex, fade } = useTvCarousel(substitutions.length, 8000, 350)
+  const totalPages = Math.ceil(substitutions.length / ITEMS_PER_PAGE)
+  const { currentIndex: pageIndex, fade } = useTvCarousel(totalPages, 10000, 300)
 
   if (isLoading && substitutions.length === 0) {
     return (
@@ -34,109 +38,88 @@ export default function Substitutions({ data: initialData, isLoading: initialLoa
 
   if (substitutions.length === 0) return null
 
-  const current = substitutions[displayIndex]
-  const nextIndex = (displayIndex + 1) % substitutions.length
-  const nextSub = substitutions[nextIndex]
+  const todayStr = toDateInputValue()
+  const visibleItems = substitutions.slice(
+    pageIndex * ITEMS_PER_PAGE,
+    (pageIndex + 1) * ITEMS_PER_PAGE,
+  )
 
   return (
-    <section className="p-2 md:p-3 flex flex-col gap-3 h-full w-full max-w-lg mx-auto">
+    <section className="p-1.5 flex flex-col gap-3 h-full w-full">
       <DisplaySectionHeader
         icon={NotebookText}
         title="Zastępstwa"
-        current={displayIndex + 1}
-        total={substitutions.length}
+        current={pageIndex + 1}
+        total={totalPages}
       />
 
       <div
-        className={`bg-linear-to-br from-gray-800/90 to-gray-900/95 backdrop-blur-md rounded-xl p-5 flex-1 border-2 border-brand/80 shadow-2xl shadow-brand/15 flex flex-col justify-between transition-opacity duration-350 ${
-          fade ? 'opacity-100' : 'opacity-20'
+        className={`flex-1 flex flex-col gap-3 min-h-0 overflow-hidden transition-opacity duration-300 ${
+          fade ? 'opacity-100' : 'opacity-15'
         }`}
       >
-        <div className="space-y-3.5">
-          <div className="flex items-start justify-between border-b border-gray-700/60 pb-3">
-            <div>
-              <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium">Klasa</p>
-              <div className="flex items-center gap-2 mt-0.5">
-                <p className="text-3xl font-extrabold text-brand drop-shadow-md">
-                  {current?.className}
-                </p>
-                {current?.lessonNumber && (
-                  <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-brand/20 text-brand border border-brand/40">
-                    Lekcja {current.lessonNumber}
+        {visibleItems.map((item) => {
+          const isFutureDate = Boolean(item.date && item.date !== todayStr)
+          return (
+            <article
+              key={item.id}
+              className="bg-[#121621] border border-white/10 rounded-xl p-4 flex flex-col gap-2.5 justify-center"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-brand text-brand-text text-lg xl:text-xl font-extrabold leading-none shrink-0">
+                    {item.className}
                   </span>
+                  <div className="flex flex-col leading-tight min-w-0">
+                    <span className="text-sm xl:text-base font-semibold text-white">
+                      {item.lessonNumber ? `Lekcja ${item.lessonNumber}` : 'Zastępstwo'}
+                    </span>
+                    <span className="font-mono tabular-nums text-xs xl:text-sm text-zinc-400">
+                      {item.startTime}–{item.endTime}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isFutureDate && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-zinc-200 font-mono text-xs font-medium">
+                      <Calendar className="size-3" />
+                      {item.date.slice(5)}
+                    </span>
+                  )}
+                  {item.room && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-mono text-xs xl:text-sm font-bold">
+                      <MapPin className="size-3.5" />
+                      {item.room}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1 border-t border-white/10 pt-2">
+                <p className="text-xs xl:text-sm text-zinc-400 truncate">
+                  {item.subject} · {item.teacher}
+                </p>
+                {item.replacement && (
+                  <p className="text-base xl:text-lg font-bold text-white flex items-center gap-1.5 leading-snug">
+                    <UserCheck className="size-4 text-emerald-400 shrink-0" />
+                    <span className="truncate">{item.replacement}</span>
+                  </p>
                 )}
               </div>
-            </div>
-            {current?.date && (
-              <div className="text-right">
-                <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium flex items-center justify-end gap-1">
-                  <Calendar className="size-3" /> Data
-                </p>
-                <p className="text-xs font-semibold text-gray-200 mt-0.5">{current.date}</p>
-              </div>
-            )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium">Nauczyciel</p>
-              <p className="text-base font-semibold text-gray-100 line-clamp-1">{current?.teacher}</p>
-            </div>
-            <div>
-              <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium">Przedmiot</p>
-              <p className="text-base font-semibold text-gray-100 line-clamp-1">{current?.subject}</p>
-            </div>
-          </div>
-
-          {current?.replacement && (
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2.5">
-              <p className="text-emerald-400/90 text-[10px] uppercase tracking-wider font-bold flex items-center gap-1.5">
-                <UserCheck className="size-3.5" /> Zastępowany przedmiot / Nauczyciel
-              </p>
-              <p className="text-base text-emerald-300 font-bold mt-0.5">
-                {current.replacement}
-              </p>
-            </div>
-          )}
-
-          {current?.note && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-2 text-xs text-amber-200 flex items-start gap-1.5">
-              <Info className="size-3.5 shrink-0 mt-0.5 text-amber-400" />
-              <span className="font-medium">{current.note}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-700/60">
-            {current?.room && (
-              <div>
-                <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium flex items-center gap-1">
-                  <MapPin className="size-3 text-sky-400" /> Sala
-                </p>
-                <p className="text-lg font-bold text-sky-400">{current.room}</p>
-              </div>
-            )}
-            <div>
-              <p className="text-gray-400 text-[11px] uppercase tracking-wider font-medium flex items-center gap-1">
-                <Clock className="size-3 text-brand-light" /> Godziny
-              </p>
-              <p className="text-sm font-semibold text-gray-200 mt-0.5">
-                {current?.startTime} – {current?.endTime}
-              </p>
-            </div>
-          </div>
-        </div>
+              {item.note && (
+                <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-2.5 py-1.5 text-xs xl:text-sm text-amber-200 flex items-start gap-1.5">
+                  <Info className="size-3.5 shrink-0 mt-0.5 text-amber-400" />
+                  <span className="line-clamp-2">{item.note}</span>
+                </div>
+              )}
+            </article>
+          )
+        })}
       </div>
 
-      {substitutions.length > 1 && (
-        <div className="bg-gray-900/80 rounded-xl p-2.5 px-3 border border-gray-700/60 backdrop-blur-xs flex items-center justify-between text-xs">
-          <span className="text-gray-400 font-medium">Następnie:</span>
-          <span className="text-gray-200 font-medium truncate ml-2">
-            <strong className="text-brand">{nextSub?.className}</strong> — {nextSub?.teacher} ({nextSub?.subject})
-          </span>
-        </div>
-      )}
-
-      <CarouselProgress total={substitutions.length} current={displayIndex} />
+      <CarouselProgress total={totalPages} current={pageIndex} />
     </section>
   )
 }

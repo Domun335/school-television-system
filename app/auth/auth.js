@@ -75,16 +75,22 @@ export async function login(state, formData) {
   const name = formData.get('name')
   const password = formData.get('password')
 
-  const rateCheck = rateLimit(`login:${name || 'ip'}`, 10, 60000)
+  if (typeof name !== 'string' || typeof password !== 'string' || !name.trim() || !password) {
+    return { message: 'Nieprawidłowa nazwa użytkownika lub hasło.' }
+  }
+
+  const trimmedName = name.trim()
+
+  const rateCheck = rateLimit(`login:${trimmedName}`, 10, 60000)
   if (!rateCheck.success) {
     return { message: 'Zbyt wiele nieudanych prób logowania. Odczekaj minutę.' }
   }
 
-  const user = await User.findOne({ name })
-  if (!user) return { message: 'Nieprawidłowe dane logowania.' }
+  const user = await User.findOne({ name: trimmedName })
+  if (!user) return { message: 'Nieprawidłowa nazwa użytkownika lub hasło.' }
 
   const isPasswordValid = await bcrypt.compare(password, user.password)
-  if (!isPasswordValid) return { message: 'Nieprawidłowe hasło.' }
+  if (!isPasswordValid) return { message: 'Nieprawidłowa nazwa użytkownika lub hasło.' }
 
   await logAudit({
     userId: user._id,

@@ -8,7 +8,9 @@ import { Display } from '@/lib/models/display'
 import { AuditLog } from '@/lib/models/auditLog'
 import { formatDateShort } from '@/lib/formatDate'
 
-export const GET = withAuth(async () => {
+export const GET = withAuth(async (request, { session }) => {
+  const isAdmin = session.role === 'admin'
+
   const [
     announcementsCount,
     tickerCount,
@@ -24,19 +26,23 @@ export const GET = withAuth(async () => {
     Announcement.countDocuments({ type: 'ticker' }),
     Substitution.countDocuments({}),
     Gallery.countDocuments({}),
-    User.countDocuments({}),
+    isAdmin ? User.countDocuments({}) : Promise.resolve(null),
     Display.findOne().sort({ _id: -1 }).lean(),
-    AuditLog.find().sort({ createdAt: -1 }).limit(6).lean(),
+    isAdmin ? AuditLog.find().sort({ createdAt: -1 }).limit(6).lean() : Promise.resolve([]),
   ])
 
+  const counts = {
+    announcements: announcementsCount,
+    ticker: tickerCount,
+    substitutions: substitutionsCount,
+    gallery: galleryCount,
+  }
+  if (isAdmin) {
+    counts.users = usersCount
+  }
+
   return api.success({
-    counts: {
-      announcements: announcementsCount,
-      ticker: tickerCount,
-      substitutions: substitutionsCount,
-      gallery: galleryCount,
-      users: usersCount,
-    },
+    counts,
     display: {
       leftContentType: display?.leftContentType || 'none',
       centerContentType: display?.centerContentType || 'none',

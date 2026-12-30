@@ -1,6 +1,6 @@
 import { createReadStream } from 'fs'
 import { stat } from 'fs/promises'
-import { join, normalize, extname } from 'path'
+import { join, normalize, extname, sep } from 'path'
 import { Readable } from 'stream'
 
 const MIME_TYPES = {
@@ -16,15 +16,31 @@ const MIME_TYPES = {
   '.ogg': 'video/ogg',
 }
 
+function buildSecurityHeaders(ext) {
+  const headers = {
+    'X-Content-Type-Options': 'nosniff',
+  }
+  if (ext === '.svg') {
+    headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+  }
+  return headers
+}
+
 async function resolveFilePath(params) {
   const resolvedParams = await params
   const rawSegments = resolvedParams?.path || []
-  const decodedSegments = rawSegments.map((segment) => decodeURIComponent(segment))
+
+  let decodedSegments
+  try {
+    decodedSegments = rawSegments.map((segment) => decodeURIComponent(segment))
+  } catch {
+    return null
+  }
 
   const uploadsBase = join(process.cwd(), 'public', 'uploads')
   const resolvedPath = normalize(join(uploadsBase, ...decodedSegments))
 
-  if (!resolvedPath.startsWith(uploadsBase)) {
+  if (resolvedPath !== uploadsBase && !resolvedPath.startsWith(uploadsBase + sep)) {
     return null
   }
 
@@ -50,6 +66,7 @@ export async function GET(request, { params }) {
 
     const ext = extname(filePath).toLowerCase()
     const contentType = MIME_TYPES[ext] || 'application/octet-stream'
+    const securityHeaders = buildSecurityHeaders(ext)
     const fileSize = fileStat.size
     const rangeHeader = request.headers.get('range')
 
@@ -67,6 +84,7 @@ export async function GET(request, { params }) {
           status: 416,
           headers: {
             'Content-Range': `bytes */${fileSize}`,
+            ...securityHeaders,
           },
         })
       }
@@ -82,6 +100,7 @@ export async function GET(request, { params }) {
           'Accept-Ranges': 'bytes',
           'Content-Length': String(chunkSize),
           'Content-Type': contentType,
+          ...securityHeaders,
         },
       })
     }
@@ -96,6 +115,7 @@ export async function GET(request, { params }) {
         'Content-Type': contentType,
         'Accept-Ranges': 'bytes',
         'Cache-Control': 'public, max-age=3600',
+        ...securityHeaders,
       },
     })
   } catch (error) {
@@ -130,6 +150,7 @@ export async function HEAD(request, { params }) {
         'Content-Length': String(fileStat.size),
         'Content-Type': contentType,
         'Accept-Ranges': 'bytes',
+        ...buildSecurityHeaders(ext),
       },
     })
   } catch {

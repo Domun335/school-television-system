@@ -1,7 +1,7 @@
 import { connectToDB } from '@/lib/mongoose'
 import { CenterContent } from '@/lib/models/centerContent'
 import { writeFile, unlink, mkdir } from 'fs/promises'
-import { join, extname } from 'path'
+import { join, extname, basename } from 'path'
 import crypto from 'crypto'
 import { logAudit } from '@/lib/models/auditLog'
 import { withAuth } from '@/lib/api/withAuth'
@@ -11,6 +11,14 @@ const uploadsDir = join(process.cwd(), 'public/uploads')
 
 function generateFileName(ext) {
   return `${crypto.randomUUID()}${ext}`
+}
+
+async function removeUpload(filePath) {
+  try {
+    await unlink(filePath)
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Center content cleanup failed:', error)
+  }
 }
 
 export async function GET(request) {
@@ -58,10 +66,7 @@ export const PATCH = withAuth(async (request, { session }) => {
       return api.badRequest('Nieprawidłowy typ treści')
     }
 
-    const current = await CenterContent.findOne({ typ }).lean()
-    let filePath = current?.path || ''
-
-    await mkdir(uploadsDir, { recursive: true })
+    const changes = { timePerSlide }
 
     if (file && typeof file !== 'string') {
       const ext = extname(file.name).toLowerCase()
@@ -92,34 +97,40 @@ export const PATCH = withAuth(async (request, { session }) => {
         }
       }
 
-      if (filePath) {
-        try {
-          await unlink(join(process.cwd(), 'public', filePath))
-        } catch {}
-      }
-
       const buffer = Buffer.from(await file.arrayBuffer())
       const fileName = generateFileName(ext)
       const fileFullPath = join(uploadsDir, fileName)
 
-      await writeFile(fileFullPath, buffer)
-      filePath = `/uploads/${fileName}`
+      await mkdir(uploadsDir, { recursive: true })
+      try {
+        await writeFile(fileFullPath, buffer, { flag: 'wx' })
+      } catch (error) {
+        if (error.code !== 'EEXIST') await removeUpload(fileFullPath)
+        throw error
+      }
+      changes.path = `/uploads/${fileName}`
     }
 
-    const updated = await CenterContent.findOneAndUpdate(
+    // Keep the new file if MongoDB's write result is unknown.
+    const result = await CenterContent.findOneAndUpdate(
       { typ },
-      {
-        path: filePath,
-        timePerSlide,
-      },
-      { upsert: true, new: true },
+      { $set: changes },
+      { upsert: true, returnDocument: 'before', includeResultMetadata: true },
     )
+
+    const previousPath = result.value?.path
+    if (changes.path && previousPath && previousPath !== changes.path) {
+      const previousName = basename(previousPath)
+      if (previousName && previousPath === `/uploads/${previousName}`) {
+        await removeUpload(join(uploadsDir, previousName))
+      }
+    }
 
     await logAudit({
       userId: session.userId,
       action: 'UPDATE',
       resource: 'CenterContent',
-      resourceId: updated._id.toString(),
+      resourceId: (result.value?._id ?? result.lastErrorObject?.upserted)?.toString(),
       details: `Zaktualizowano treść centralną dla typu: ${typ}`,
     })
 

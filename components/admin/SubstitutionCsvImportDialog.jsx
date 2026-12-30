@@ -116,7 +116,6 @@ export default function SubstitutionCsvImportDialog({ open, setOpen, mutate }) {
         Boolean(rowObj.teacher) &&
         Boolean(rowObj.subject) &&
         Boolean(rowObj.replacement) &&
-        Boolean(rowObj.room) &&
         Boolean(rowObj.startTime) &&
         Boolean(rowObj.endTime)
 

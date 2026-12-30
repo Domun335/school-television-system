@@ -39,5 +39,5 @@ export default function Presentation({ data: initialData, isLoading: initialLoad
     )
   }
 
-  return <PdfViewer path={data.path} timePerSlide={data.timePerSlide || 10} />
+  return <PdfViewer key={data.path} path={data.path} timePerSlide={data.timePerSlide || 10} />
 }

@@ -1,18 +1,18 @@
 import { Display } from '@/lib/models/display'
+import { DisplayUpdateSchema } from '@/app/api/definitions'
 import { connectToDB } from '@/lib/mongoose'
 import { logAudit } from '@/lib/models/auditLog'
+import { maybeAutoDrawLuckyNumber } from '@/lib/luckyNumber'
 import { withAuth } from '@/lib/api/withAuth'
 import * as api from '@/lib/api/apiResponse'
+
+const DISPLAY_SELECT =
+  'leftContentType centerContentType rightContentType luckyNumber showNewsTicker colorTheme weatherCity weatherLat weatherLon showWeather countdownTitle countdownDate showCountdown countdownAutoHide countdownHideAfterDays showBellCountdown urgentActive urgentMessage urgentMode nightModeEnabled schoolStartTime schoolEndTime nightModeWeekends autoLuckyNumber autoLuckyNumberMax autoLuckyNumberTime autoLuckyNumberLastDate'
 
 export async function GET() {
   await connectToDB()
 
-  let display = await Display.findOne()
-    .sort({ _id: -1 })
-    .select(
-      'leftContentType centerContentType rightContentType luckyNumber showNewsTicker colorTheme weatherCity weatherLat weatherLon showWeather countdownTitle countdownDate showCountdown countdownAutoHide countdownHideAfterDays',
-    )
-    .lean()
+  let display = await Display.findOne().sort({ _id: -1 }).select(DISPLAY_SELECT).lean()
 
   if (!display) {
     const defaultDisplay = new Display({
@@ -31,10 +31,24 @@ export async function GET() {
       showCountdown: false,
       countdownAutoHide: false,
       countdownHideAfterDays: 1,
+      showBellCountdown: true,
+      urgentActive: false,
+      urgentMessage: '',
+      urgentMode: 'banner',
+      nightModeEnabled: false,
+      schoolStartTime: '07:00',
+      schoolEndTime: '17:00',
+      nightModeWeekends: true,
+      autoLuckyNumber: false,
+      autoLuckyNumberMax: 35,
+      autoLuckyNumberTime: '07:30',
+      autoLuckyNumberLastDate: '',
     })
     await defaultDisplay.save()
     display = defaultDisplay.toObject()
   }
+
+  display = await maybeAutoDrawLuckyNumber(display)
 
   return api.success({
     id: display._id,
@@ -53,52 +67,35 @@ export async function GET() {
     showCountdown: display.showCountdown ?? false,
     countdownAutoHide: display.countdownAutoHide ?? false,
     countdownHideAfterDays: display.countdownHideAfterDays ?? 1,
+    showBellCountdown: display.showBellCountdown ?? true,
+    urgentActive: display.urgentActive ?? false,
+    urgentMessage: display.urgentMessage || '',
+    urgentMode: display.urgentMode || 'banner',
+    nightModeEnabled: display.nightModeEnabled ?? false,
+    schoolStartTime: display.schoolStartTime || '07:00',
+    schoolEndTime: display.schoolEndTime || '17:00',
+    nightModeWeekends: display.nightModeWeekends ?? true,
+    autoLuckyNumber: display.autoLuckyNumber ?? false,
+    autoLuckyNumberMax: display.autoLuckyNumberMax ?? 35,
+    autoLuckyNumberTime: display.autoLuckyNumberTime || '07:30',
+    autoLuckyNumberLastDate: display.autoLuckyNumberLastDate || '',
   })
 }
 
 export const PATCH = withAuth(async (request, { session }) => {
   const body = await request.json()
-  const {
-    leftContentType,
-    centerContentType,
-    rightContentType,
-    showNewsTicker,
-    colorTheme,
-    weatherCity,
-    weatherLat,
-    weatherLon,
-    showWeather,
-    countdownTitle,
-    countdownDate,
-    showCountdown,
-    countdownAutoHide,
-    countdownHideAfterDays,
-  } = body
+  const validated = DisplayUpdateSchema.safeParse(body)
+
+  if (!validated.success) {
+    return api.badRequest('Nieprawidłowe dane konfiguracji', validated.error.flatten().fieldErrors)
+  }
 
   const updateSet = {}
-  if (leftContentType !== undefined) updateSet.leftContentType = leftContentType || 'none'
-  if (centerContentType !== undefined) updateSet.centerContentType = centerContentType || 'none'
-  if (rightContentType !== undefined) updateSet.rightContentType = rightContentType || 'none'
-  if (showNewsTicker !== undefined) updateSet.showNewsTicker = Boolean(showNewsTicker)
-  if (colorTheme !== undefined) updateSet.colorTheme = colorTheme
-
-  if (weatherCity !== undefined) updateSet.weatherCity = String(weatherCity).trim().slice(0, 80)
-  if (weatherLat !== undefined) {
-    const latNum = Number(weatherLat)
-    updateSet.weatherLat = isNaN(latNum) ? 52.23 : Math.max(-90, Math.min(90, latNum))
+  for (const [key, value] of Object.entries(validated.data)) {
+    if (value !== undefined) {
+      updateSet[key] = value
+    }
   }
-  if (weatherLon !== undefined) {
-    const lonNum = Number(weatherLon)
-    updateSet.weatherLon = isNaN(lonNum) ? 21.01 : Math.max(-180, Math.min(180, lonNum))
-  }
-  if (showWeather !== undefined) updateSet.showWeather = Boolean(showWeather)
-
-  if (countdownTitle !== undefined) updateSet.countdownTitle = String(countdownTitle).trim().slice(0, 100)
-  if (countdownDate !== undefined) updateSet.countdownDate = String(countdownDate).trim().slice(0, 20)
-  if (showCountdown !== undefined) updateSet.showCountdown = Boolean(showCountdown)
-  if (countdownAutoHide !== undefined) updateSet.countdownAutoHide = Boolean(countdownAutoHide)
-  if (countdownHideAfterDays !== undefined)
-    updateSet.countdownHideAfterDays = Math.max(0, Math.min(365, parseInt(countdownHideAfterDays, 10) || 0))
 
   try {
     const updatedDisplay = await Display.findOneAndUpdate(
@@ -110,6 +107,7 @@ export const PATCH = withAuth(async (request, { session }) => {
         sort: { _id: -1 },
         new: true,
         upsert: true,
+        runValidators: true,
       },
     )
 

@@ -18,6 +18,7 @@ import { Clock } from 'lucide-react'
 import useSWR from 'swr'
 import useSWRMutation from 'swr/mutation'
 import { mutator, fetcher } from '@/lib/helpers'
+import { toDateInputValue } from '@/lib/formatDate'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { LESSON_PRESETS } from '@/lib/lessonPresets'
@@ -29,6 +30,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+function getTomorrowInputValue() {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return toDateInputValue(tomorrow)
+}
+
 export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
   const { data: scheduleData } = useSWR('/api/lesson-schedule', fetcher)
   const availableLessons = scheduleData?.lessons || LESSON_PRESETS
@@ -38,6 +45,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
   const [subject, setSubject] = useState('')
   const [replacement, setReplacement] = useState('')
   const [room, setRoom] = useState('')
+  const [date, setDate] = useState(() => toDateInputValue())
   const [lessonNumber, setLessonNumber] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState(null)
@@ -53,6 +61,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
     setSubject('')
     setReplacement('')
     setRoom('')
+    setDate(toDateInputValue())
     setLessonNumber('')
     setNote('')
     setError(null)
@@ -71,6 +80,7 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
       subject,
       replacement,
       room,
+      date,
       startTime: selectedLessonObj?.startTime || '08:00',
       endTime: selectedLessonObj?.endTime || '08:45',
       lessonNumber: Number(lessonNumber),
@@ -175,11 +185,52 @@ export default function SubstitutionCreateSheet({ open, setOpen, mutate }) {
           </Field>
 
           <Field>
-            <FieldLabel>Sala</FieldLabel>
+            <FieldLabel>Data zastępstwa</FieldLabel>
+            <FieldContent>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  disabled={isMutating}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant={date === toDateInputValue() ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setDate(toDateInputValue())}
+                  disabled={isMutating}
+                  className="cursor-pointer shrink-0"
+                >
+                  Dzisiaj
+                </Button>
+                <Button
+                  type="button"
+                  variant={date === getTomorrowInputValue() ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setDate(getTomorrowInputValue())}
+                  disabled={isMutating}
+                  className="cursor-pointer shrink-0"
+                >
+                  Jutro
+                </Button>
+              </div>
+              <FieldError>
+                {error?.date?.map((msg, i) => (
+                  <p key={i}>{msg}</p>
+                ))}
+              </FieldError>
+            </FieldContent>
+          </Field>
+
+          <Field>
+            <FieldLabel>Sala (opcjonalnie)</FieldLabel>
             <FieldContent>
               <Input
                 id="room"
-                placeholder="np. 204 lub Czytelnia"
+                placeholder="np. 204 lub puste przy odwołanej lekcji"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
                 disabled={isMutating}

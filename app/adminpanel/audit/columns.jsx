@@ -1,44 +1,41 @@
 'use client'
 
-import { ArrowUpDown, ShieldAlert, PlusCircle, RefreshCw, Trash2, LogIn } from 'lucide-react'
+import { ArrowUpDown, PlusCircle, RefreshCw, Trash2, LogIn } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 const getActionBadge = (action) => {
   switch (action) {
     case 'CREATE':
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
-          <PlusCircle className="size-3" />
-          UTWORZENIE
-        </span>
+        <Badge variant="default">
+          <PlusCircle />
+          Utworzenie
+        </Badge>
       )
     case 'UPDATE':
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
-          <RefreshCw className="size-3" />
-          EDYCJA
-        </span>
+        <Badge variant="secondary">
+          <RefreshCw />
+          Edycja
+        </Badge>
       )
     case 'DELETE':
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/25">
-          <Trash2 className="size-3" />
-          USUNIĘCIE
-        </span>
+        <Badge variant="destructive">
+          <Trash2 />
+          Usunięcie
+        </Badge>
       )
     case 'LOGIN':
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/25">
-          <LogIn className="size-3" />
-          LOGOWANIE
-        </span>
+        <Badge variant="outline">
+          <LogIn />
+          Logowanie
+        </Badge>
       )
     default:
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-muted text-muted-foreground">
-          {action}
-        </span>
-      )
+      return <Badge variant="secondary">{action}</Badge>
   }
 }
 
@@ -52,16 +49,16 @@ export const columns = [
     accessorKey: 'resource',
     header: 'Zasób',
     cell: ({ row }) => (
-      <span className="font-mono text-xs bg-muted/60 px-1.5 py-0.5 rounded font-medium">
+      <Badge variant="outline" className="font-mono">
         {row.getValue('resource')}
-      </span>
+      </Badge>
     ),
   },
   {
     accessorKey: 'details',
     header: 'Szczegóły zdarzenia',
     cell: ({ row }) => (
-      <span className="text-sm font-medium text-foreground block max-w-md break-words">
+      <span className="text-sm text-foreground block max-w-md break-words">
         {row.getValue('details')}
       </span>
     ),
@@ -84,11 +81,11 @@ export const columns = [
         onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
       >
         Czas zdarzenia
-        <ArrowUpDown className="ml-2 h-3.5 w-3.5" />
+        <ArrowUpDown data-icon="inline-end" />
       </Button>
     ),
     cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
+      <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
         {row.getValue('createdAt')}
       </span>
     ),

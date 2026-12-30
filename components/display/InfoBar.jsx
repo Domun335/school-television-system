@@ -5,6 +5,7 @@ import {
   Sun,
   CloudSun,
   Cloud,
+  CloudFog,
   CloudRain,
   CloudSnow,
   CloudLightning,
@@ -12,6 +13,7 @@ import {
   CalendarClock,
   Wind,
   Droplets,
+  Bell,
 } from 'lucide-react'
 
 function WeatherIcon({ icon, className = 'size-5' }) {
@@ -22,6 +24,8 @@ function WeatherIcon({ icon, className = 'size-5' }) {
       return <CloudSun className={`${className} text-amber-300`} />
     case 'Cloud':
       return <Cloud className={`${className} text-sky-200`} />
+    case 'CloudFog':
+      return <CloudFog className={`${className} text-slate-300`} />
     case 'CloudRain':
       return <CloudRain className={`${className} text-blue-400`} />
     case 'CloudSnow':
@@ -35,6 +39,65 @@ function WeatherIcon({ icon, className = 'size-5' }) {
   }
 }
 
+function parseTimeToSeconds(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null
+  const [h, m] = timeStr.split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return null
+  return h * 3600 + m * 60
+}
+
+function formatRemaining(seconds) {
+  if (seconds <= 60) return '< 1 min'
+  return `${Math.ceil(seconds / 60)} min`
+}
+
+function getBellStatus(now, lessons) {
+  if (!Array.isArray(lessons) || lessons.length === 0) return null
+  const day = now.getDay()
+  if (day < 1 || day > 5) return null
+
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()
+
+  const normalized = lessons
+    .map((l) => ({
+      lesson: l.lesson,
+      startSec: parseTimeToSeconds(l.startTime),
+      endSec: parseTimeToSeconds(l.endTime),
+    }))
+    .filter((l) => l.startSec !== null && l.endSec !== null)
+    .sort((a, b) => a.startSec - b.startSec)
+
+  if (normalized.length === 0) return null
+
+  const first = normalized[0]
+  if (nowSec >= first.startSec - 3600 && nowSec < first.startSec) {
+    return {
+      kind: 'before',
+      label: `Lekcja ${first.lesson} za ${formatRemaining(first.startSec - nowSec)}`,
+    }
+  }
+
+  for (let i = 0; i < normalized.length; i++) {
+    const current = normalized[i]
+    if (nowSec >= current.startSec && nowSec < current.endSec) {
+      return {
+        kind: 'lesson',
+        label: `Lekcja ${current.lesson} · do dzwonka ${formatRemaining(current.endSec - nowSec)}`,
+      }
+    }
+
+    const next = normalized[i + 1]
+    if (next && nowSec >= current.endSec && nowSec < next.startSec) {
+      return {
+        kind: 'break',
+        label: `Przerwa · lekcja ${next.lesson} za ${formatRemaining(next.startSec - nowSec)}`,
+      }
+    }
+  }
+
+  return null
+}
+
 function calculateCountdown(targetDateStr, autoHide = false, hideAfterDays = 1) {
   if (!targetDateStr) return null
   const parts = targetDateStr.split('-').map(Number)
@@ -45,7 +108,7 @@ function calculateCountdown(targetDateStr, autoHide = false, hideAfterDays = 1) 
   const targetEnd = new Date(y, m - 1, d, 23, 59, 59, 999)
   const now = new Date()
 
-  // Jeśli włączone jest automatyczne ukrywanie, sprawdź czy minął termin wygaszenia
+  // Check if auto-hide expiration has passed
   if (autoHide) {
     const daysAllowed = Math.max(0, Number(hideAfterDays ?? 1))
     const expiration = new Date(y, m - 1, d + daysAllowed, 23, 59, 59, 999)
@@ -58,14 +121,10 @@ function calculateCountdown(targetDateStr, autoHide = false, hideAfterDays = 1) 
     if (now.getTime() <= targetEnd.getTime()) {
       return { label: 'To już dzisiaj!', isToday: true }
     }
-    return { label: 'To już dzisiaj!', isToday: true }
+    return { label: 'Wydarzenie minęło', isPast: true }
   }
 
   const diffMs = targetStart.getTime() - now.getTime()
-  if (diffMs <= 0) {
-    return { label: 'To już dzisiaj!', isToday: true }
-  }
-
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24))
   const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
 
@@ -78,7 +137,14 @@ function calculateCountdown(targetDateStr, autoHide = false, hideAfterDays = 1) 
   return { label: `${days} dni`, days }
 }
 
-export default function InfoBar({ luckyNumber, weather, showWeather = true, countdown }) {
+export default function InfoBar({
+  luckyNumber,
+  weather,
+  showWeather = true,
+  countdown,
+  lessonSchedule = [],
+  showBellCountdown = true,
+}) {
   const [date, setDate] = useState(() => new Date())
 
   useEffect(() => {
@@ -94,35 +160,37 @@ export default function InfoBar({ luckyNumber, weather, showWeather = true, coun
       ? calculateCountdown(countdown.date, countdown.autoHide, countdown.hideAfterDays)
       : null
 
+  const bellStatus = showBellCountdown ? getBellStatus(date, lessonSchedule) : null
+
   return (
-    <section className="w-full bg-linear-to-r from-gray-950 via-gray-900 to-gray-950 border-t-4 border-brand text-white flex items-center justify-between px-6 sm:px-12 py-3.5 shadow-2xl relative select-none">
-      <div className="flex items-center gap-6">
-        <div className="flex flex-col items-start tracking-wider">
-          <div className="text-[11px] uppercase tracking-widest text-gray-400 mb-0.5 font-semibold">
-            Dzisiejsza data
-          </div>
-          <div className="flex items-baseline gap-2.5">
-            <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+    <section className="w-full bg-[#0d1018] border-t-2 border-brand/80 text-white grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 xl:px-10 py-3 select-none">
+      <div className="justify-self-start flex items-center gap-5 min-w-0">
+        <div className="flex flex-col items-start min-w-0">
+          <span className="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">
+            Dzisiaj
+          </span>
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <span className="font-mono tabular-nums text-2xl xl:text-3xl font-extrabold tracking-tight text-white whitespace-nowrap">
               {date.getDate().toString().padStart(2, '0')}.
               {(date.getMonth() + 1).toString().padStart(2, '0')}.{date.getFullYear()}
-            </div>
-            <p className="text-sm sm:text-base text-brand-light/90 font-medium capitalize">
+            </span>
+            <span className="text-sm xl:text-base text-zinc-300 font-medium capitalize truncate hidden lg:inline">
               {date.toLocaleDateString('pl-PL', { weekday: 'long' })}
-            </p>
+            </span>
           </div>
         </div>
 
         {showWeather && weather && (
-          <div className="hidden md:flex items-center gap-3 pl-6 border-l border-gray-800 animate-in fade-in duration-300">
-            <div className="p-2 rounded-xl bg-brand/10 border border-brand/25 text-brand shrink-0">
+          <div className="hidden md:flex items-center gap-3 pl-5 border-l border-white/10 min-w-0">
+            <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
               <WeatherIcon icon={weather.icon} className="size-5" />
             </div>
-            <div className="flex flex-col items-start leading-tight">
-              <span className="text-xs sm:text-sm font-bold text-brand uppercase tracking-wider truncate max-w-[220px] drop-shadow-xs">
+            <div className="flex flex-col items-start leading-tight min-w-0">
+              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider truncate max-w-[200px]">
                 {weather.city}
-                {weather.conditionLabel ? ` • ${weather.conditionLabel}` : ''}
+                {weather.conditionLabel ? ` · ${weather.conditionLabel}` : ''}
               </span>
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md mt-0.5">
+              <span className="font-mono tabular-nums text-xl xl:text-2xl font-extrabold text-white">
                 {weather.temperature > 0 ? `+${weather.temperature}` : weather.temperature}°C
               </span>
             </div>
@@ -130,68 +198,76 @@ export default function InfoBar({ luckyNumber, weather, showWeather = true, coun
         )}
       </div>
 
-      <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
-        <div className="text-[11px] uppercase tracking-widest text-gray-400 mb-0.5 font-semibold">
+      <div className="justify-self-center flex flex-col items-center px-2">
+        <span className="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">
           Czas
-        </div>
-        <div className="text-3xl sm:text-5xl font-black tabular-nums tracking-wider text-white drop-shadow-md">
+        </span>
+        <span className="font-mono tabular-nums text-3xl sm:text-4xl xl:text-5xl font-extrabold tracking-tight text-white leading-none mt-0.5">
           {date.getHours().toString().padStart(2, '0')}:
           {date.getMinutes().toString().padStart(2, '0')}:
           {date.getSeconds().toString().padStart(2, '0')}
-        </div>
+        </span>
+        {bellStatus && (
+          <span className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-xs xl:text-sm font-medium text-zinc-100 whitespace-nowrap">
+            <Bell
+              className={`size-3 shrink-0 ${
+                bellStatus.kind === 'break' ? 'text-emerald-400' : 'text-brand'
+              }`}
+            />
+            <span className="tabular-nums">{bellStatus.label}</span>
+          </span>
+        )}
       </div>
 
-      <div className="ml-auto flex items-center gap-6">
+      <div className="justify-self-end flex items-center gap-5 min-w-0">
         {countdownData ? (
-          <div className="hidden md:flex items-center gap-3 pr-6 border-r border-gray-800 animate-in fade-in duration-300">
-            <div className="p-2 rounded-xl bg-brand/10 border border-brand/25 text-brand shrink-0">
+          <div className="hidden md:flex items-center gap-3 pr-5 border-r border-white/10 min-w-0">
+            <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
               <CalendarClock className="size-5 text-brand" />
             </div>
-            <div className="flex flex-col items-start leading-tight">
-              <span className="text-xs sm:text-sm font-bold text-brand uppercase tracking-wider truncate max-w-[220px] drop-shadow-xs">
+            <div className="flex flex-col items-start leading-tight min-w-0">
+              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider truncate max-w-[200px]">
                 {countdown?.title || 'Odliczanie'}
               </span>
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md mt-0.5">
+              <span className="text-lg xl:text-2xl font-extrabold text-white truncate max-w-[220px]">
                 {countdownData.label}
               </span>
             </div>
           </div>
         ) : showWeather && weather ? (
-          <div className="hidden md:flex items-center gap-3 pr-6 border-r border-gray-800 animate-in fade-in duration-300">
-            <div className="p-2 rounded-xl bg-brand/10 border border-brand/25 text-brand shrink-0">
+          <div className="hidden md:flex items-center gap-3 pr-5 border-r border-white/10 min-w-0">
+            <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
               <Wind className="size-5 text-brand" />
             </div>
             <div className="flex flex-col items-start leading-tight">
-              <span className="text-xs sm:text-sm font-bold text-brand uppercase tracking-wider truncate max-w-[240px] drop-shadow-xs">
-                Wiatr i Wilgotność
+              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                Wiatr i wilgotność
               </span>
-              <div className="flex items-baseline gap-2 mt-0.5">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono tabular-nums text-lg xl:text-xl font-bold text-white">
                   {weather.windSpeed ?? 0}{' '}
-                  <span className="text-xs font-semibold text-gray-400">km/h</span>
+                  <span className="text-xs font-medium text-zinc-400">km/h</span>
                 </span>
-                <span className="text-xs text-gray-600 font-bold">•</span>
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md flex items-center gap-1">
-                  <Droplets className="size-3.5 text-sky-400 inline" />
+                <span className="text-zinc-600">·</span>
+                <span className="font-mono tabular-nums text-lg xl:text-xl font-bold text-white flex items-center gap-1">
+                  <Droplets className="size-3.5 text-sky-400" />
                   {weather.humidity ?? 0}
-                  <span className="text-xs font-semibold text-gray-400">%</span>
+                  <span className="text-xs font-medium text-zinc-400">%</span>
                 </span>
               </div>
             </div>
           </div>
         ) : null}
 
-        <div className="flex flex-col items-end">
-          <div className="text-[11px] uppercase tracking-widest text-gray-400 mb-0.5 font-semibold">
+        <div className="flex flex-col items-end shrink-0">
+          <span className="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold whitespace-nowrap">
             Szczęśliwy numerek
-          </div>
-          <div className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            <span className="text-brand drop-shadow-[0_0_15px_rgba(var(--accent-brand-glow),0.4)]">
-              {luckyNumber !== undefined && luckyNumber !== null && luckyNumber > 0
-                ? luckyNumber
-                : '—'}
-            </span>
-          </div>
+          </span>
+          <span className="font-mono tabular-nums text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight text-brand leading-none mt-0.5">
+            {luckyNumber !== undefined && luckyNumber !== null && luckyNumber > 0
+              ? luckyNumber
+              : '—'}
+          </span>
         </div>
       </div>
     </section>

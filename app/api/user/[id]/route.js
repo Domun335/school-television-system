@@ -1,5 +1,6 @@
 import { UserUpdateSchema } from '@/app/auth/definitions'
 import { User } from '@/lib/models/user'
+import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import { logAudit } from '@/lib/models/auditLog'
 import { withAuth } from '@/lib/api/withAuth'
@@ -7,6 +8,10 @@ import * as api from '@/lib/api/apiResponse'
 
 export const PATCH = withAuth(async (request, { params, session }) => {
   const { id } = await params
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return api.badRequest('Nieprawidłowy identyfikator użytkownika')
+  }
+
   const userRole = session.role
 
   if (userRole !== 'admin' && session.userId !== id) {
@@ -22,13 +27,27 @@ export const PATCH = withAuth(async (request, { params, session }) => {
     return api.badRequest(validatedFields.error.flatten().fieldErrors)
   }
 
-  const updateData = {}
-  if (name) updateData.name = name
-  if (password) {
-    updateData.password = await bcrypt.hash(password, 10)
+  const targetUser = await User.findById(id)
+  if (!targetUser) {
+    return api.notFound('Użytkownik nie znaleziony')
   }
-  if (role && userRole === 'admin') {
-    updateData.role = role.toLowerCase()
+
+  const updateData = {}
+  if (validatedFields.data.name) updateData.name = validatedFields.data.name
+  if (validatedFields.data.password) {
+    updateData.password = await bcrypt.hash(validatedFields.data.password, 10)
+  }
+  if (validatedFields.data.role && userRole === 'admin') {
+    const nextRole = validatedFields.data.role.toLowerCase()
+    if (targetUser.role === 'admin' && nextRole !== 'admin') {
+      const adminCount = await User.countDocuments({ role: 'admin' })
+      if (adminCount <= 1) {
+        return api.badRequest(
+          'Nie można odebrać uprawnień jedynemu administratorowi w systemie',
+        )
+      }
+    }
+    updateData.role = nextRole
   }
 
   try {
@@ -65,6 +84,9 @@ export const PATCH = withAuth(async (request, { params, session }) => {
 export const DELETE = withAuth(
   async (request, { params, session }) => {
     const { id } = await params
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return api.badRequest('Nieprawidłowy identyfikator użytkownika')
+    }
 
     if (session.userId === id) {
       return api.badRequest('Nie możesz usunąć swojego własnego konta')

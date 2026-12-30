@@ -1,51 +1,50 @@
 'use client'
 
 import { ArrowUpDown } from 'lucide-react'
-
 import { Button } from '@/components/ui/button'
-
 import Actions from '@/app/adminpanel/gallery/actions'
 
 export const columns = (mutate) => [
-  {
-    accessorKey: 'id',
-    header: 'ID',
-    cell: ({ row }) => <span className="font-medium">{row.getValue('id')}</span>,
-  },
-  {
-    accessorKey: 'title',
-    header: 'Tytuł',
-  },
-  {
-    accessorKey: 'path',
-    header: 'Ścieżka',
-  },
   {
     id: 'preview',
     header: 'Podgląd',
     cell: ({ row }) => (
       <img
         src={row.original.path}
-        alt={row.original.title}
-        width={50}
-        height={50}
-        className="w-[50px] h-[50px] rounded-md object-cover"
+        alt={row.original.title || 'Zdjęcie z galerii'}
+        className="h-12 w-16 rounded-md object-cover border bg-muted shrink-0"
       />
     ),
   },
   {
-    accessorKey: 'createdAt',
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-        >
-          Data utworzenia
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
+    accessorKey: 'title',
+    header: 'Tytuł',
+    cell: ({ row }) => {
+      const title = row.getValue('title')
+      return title ? (
+        <span className="font-medium break-words whitespace-normal">{title}</span>
+      ) : (
+        <span className="text-muted-foreground italic text-sm">Bez tytułu</span>
       )
     },
+  },
+  {
+    accessorKey: 'createdAt',
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      >
+        Data dodania
+        <ArrowUpDown data-icon="inline-end" />
+      </Button>
+    ),
+    cell: ({ row }) => (
+      <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+        {row.getValue('createdAt')}
+      </span>
+    ),
   },
   {
     accessorKey: 'Akcje',

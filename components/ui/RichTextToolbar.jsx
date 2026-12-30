@@ -30,67 +30,73 @@ export default function RichTextToolbar({ textareaRef, content, setContent, isPr
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Pogrubienie (**tekst**)"
+          aria-label="Pogrubienie"
           onClick={() => applyFormat('**', '**', 'pogrubiony tekst')}
         >
-          <Bold className="size-3.5" />
+          <Bold />
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Kursywa (*tekst*)"
+          aria-label="Kursywa"
           onClick={() => applyFormat('*', '*', 'kursywa')}
         >
-          <Italic className="size-3.5" />
+          <Italic />
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Nagłówek sekcji (### Nagłówek)"
+          aria-label="Nagłówek sekcji"
           onClick={() => applyFormat('\n### ', '\n', 'Nagłówek sekcji')}
         >
-          <Heading3 className="size-3.5" />
+          <Heading3 />
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Lista punktowana (- punkt)"
+          aria-label="Lista punktowana"
           onClick={() => applyFormat('\n- ', '\n', 'Element listy')}
         >
-          <List className="size-3.5" />
+          <List />
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Wyróżnienie kolorystyczne (==tekst==)"
+          aria-label="Wyróżnienie kolorystyczne"
           onClick={() => applyFormat('==', '==', 'ważna informacja')}
         >
-          <Highlighter className="size-3.5" />
+          <Highlighter />
         </Button>
 
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
           title="Odnośnik ([tekst](url))"
+          aria-label="Wstaw link"
           onClick={() => applyFormat('[', '](https://...)', 'opis linku')}
         >
-          <Link2 className="size-3.5" />
+          <Link2 />
         </Button>
       </div>
 

@@ -11,14 +11,16 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Field, FieldLabel, FieldContent } from '@/components/ui/field'
+import { Field, FieldLabel, FieldContent, FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import FileDropzone from '@/components/admin/FileDropzone'
 import { CheckCircle2, Info } from 'lucide-react'
 
@@ -78,7 +80,7 @@ function CenterContentForm({ typ, centerContent, mutate }) {
 
     if (!res.ok) {
       const resData = await res.json()
-      setError(resData?.message || 'Coś poszło nie tak')
+      setError(resData?.message || 'Nie udało się zapisać zmian')
       return
     }
 
@@ -96,9 +98,9 @@ function CenterContentForm({ typ, centerContent, mutate }) {
 
   if (typ === 'none') {
     return (
-      <div className="py-8 text-center space-y-2 text-muted-foreground">
-        <Info className="size-8 mx-auto text-muted-foreground/60" />
-        <p className="text-sm font-medium">Treść centralna jest wyłączona</p>
+      <div className="py-8 text-center flex flex-col items-center gap-2 text-muted-foreground">
+        <Info className="size-8 text-muted-foreground/60" />
+        <p className="text-sm font-medium text-foreground">Treść centralna jest wyłączona</p>
         <p className="text-xs">Na ekranie telewizora centralny obszar pozostanie pusty.</p>
       </div>
     )
@@ -106,12 +108,13 @@ function CenterContentForm({ typ, centerContent, mutate }) {
 
   return (
     <>
-      <div className="space-y-4 pt-2">
+      <FieldGroup className="gap-5 pt-2">
         {typ === 'presentation' && (
           <Field>
-            <FieldLabel>Czas wyświetlania slajdu (sekundy)</FieldLabel>
+            <FieldLabel htmlFor="timePerSlide">Czas wyświetlania slajdu (sekundy)</FieldLabel>
             <FieldContent>
               <Input
+                id="timePerSlide"
                 type="number"
                 min={1}
                 max={300}
@@ -140,24 +143,21 @@ function CenterContentForm({ typ, centerContent, mutate }) {
         </Field>
 
         {centerContent?.path && (
-          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40 border text-xs text-muted-foreground break-all">
-            <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border text-xs text-muted-foreground break-all">
+            <CheckCircle2 className="size-4 text-brand shrink-0" />
             <span>
-              Aktywny plik w systemie: <strong className="text-foreground font-mono">{centerContent.path}</strong>
+              Aktualny plik:{' '}
+              <strong className="text-foreground font-mono">{centerContent.path}</strong>
             </span>
           </div>
         )}
 
-        {error && <p className="text-xs text-red-500 animate-in fade-in">{error}</p>}
-      </div>
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </FieldGroup>
 
       <CardFooter className="flex gap-3 px-0 pt-6">
-        <Button
-          className="flex-1 cursor-pointer"
-          onClick={handleSubmit}
-          disabled={isMutating}
-        >
-          {isMutating && <Spinner className="size-4 mr-2" />}
+        <Button className="flex-1 cursor-pointer" onClick={handleSubmit} disabled={isMutating}>
+          {isMutating && <Spinner data-icon="inline-start" />}
           {isMutating ? 'Zapisywanie...' : 'Zapisz zmiany'}
         </Button>
         <Button
@@ -183,28 +183,35 @@ export default function AdminCenterContent() {
   } = useSWR(`/api/centerContent?typ=${typ}`, fetcher)
 
   return (
-    <main className="min-h-[70vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-lg rounded-2xl shadow-lg border">
-        <CardHeader className="text-center">
-          <CardTitle>Ustawienia treści centralnej</CardTitle>
+    <main className="w-full flex flex-col gap-6 pb-12">
+      <AdminPageHeader
+        title="Treść centralna"
+        description="Wgraj prezentację PDF, plakat lub zapętlony film wideo do głównego obszaru ekranu TV."
+      />
+
+      <Card className="w-full max-w-xl">
+        <CardHeader>
+          <CardTitle className="text-base">Konfiguracja materiału</CardTitle>
           <CardDescription>
-            Każdy typ treści (prezentacja PDF, obraz, film) posiada swoje własne pliki i niezależne ustawienia.
+            Każdy typ treści (PDF, obraz, wideo) przechowuje własny plik i ustawienia.
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="flex flex-col gap-5">
           <Field>
-            <FieldLabel>Wybierz typ do edycji</FieldLabel>
+            <FieldLabel htmlFor="center-typ">Wybierz typ do edycji</FieldLabel>
             <FieldContent>
               <Select value={typ} onValueChange={setTyp}>
-                <SelectTrigger>
+                <SelectTrigger id="center-typ" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Brak</SelectItem>
-                  <SelectItem value="presentation">Prezentacja PDF</SelectItem>
-                  <SelectItem value="image">Obraz</SelectItem>
-                  <SelectItem value="video">Film wideo</SelectItem>
+                  <SelectGroup>
+                    <SelectItem value="none">Brak</SelectItem>
+                    <SelectItem value="presentation">Prezentacja PDF</SelectItem>
+                    <SelectItem value="image">Obraz</SelectItem>
+                    <SelectItem value="video">Film wideo</SelectItem>
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </FieldContent>

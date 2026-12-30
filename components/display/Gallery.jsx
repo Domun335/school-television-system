@@ -22,7 +22,7 @@ export default function Gallery({ data: initialData, isLoading: initialLoading }
   const gallery = initialData !== undefined ? initialData : swrData || []
   const isLoading = initialLoading !== undefined ? initialLoading : swrLoading
 
-  const { currentIndex: displayIndex, fade } = useTvCarousel(gallery.length, 8000, 400)
+  const { currentIndex: displayIndex, fade } = useTvCarousel(gallery.length, 8000, 350)
 
   if (isLoading && gallery.length === 0) {
     return (
@@ -37,7 +37,7 @@ export default function Gallery({ data: initialData, isLoading: initialLoading }
   const current = gallery[displayIndex]
 
   return (
-    <section className="p-2 md:p-3 flex flex-col gap-3 h-full w-full max-w-lg mx-auto">
+    <section className="p-1.5 flex flex-col gap-3 h-full w-full">
       <DisplaySectionHeader
         icon={Images}
         title="Galeria"
@@ -45,20 +45,20 @@ export default function Gallery({ data: initialData, isLoading: initialLoading }
         total={gallery.length}
       />
 
-      <div className="relative bg-gray-950 rounded-2xl overflow-hidden border-2 border-brand/50 flex-1 shadow-2xl flex items-center justify-center">
+      <div className="relative bg-[#121621] rounded-2xl overflow-hidden border border-white/10 flex-1 flex items-center justify-center">
         {current?.path && (
           <img
             src={current.path}
             alt={current.title || 'Galeria'}
-            className={`w-full h-full object-cover transition-all duration-700 ${
-              fade ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+            className={`w-full h-full object-cover transition-opacity duration-500 ${
+              fade ? 'opacity-100' : 'opacity-0'
             }`}
           />
         )}
 
         {current?.title && (
-          <div className="absolute bottom-0 inset-x-0 p-4 bg-linear-to-t from-black/90 via-black/50 to-transparent">
-            <h3 className="text-base font-bold text-white drop-shadow-md line-clamp-2">
+          <div className="absolute bottom-0 inset-x-0 p-4 bg-linear-to-t from-black/85 via-black/40 to-transparent">
+            <h3 className="text-base xl:text-lg font-bold text-white line-clamp-2">
               {current.title}
             </h3>
           </div>
