@@ -170,4 +170,17 @@ docker compose exec -T mongo mongorestore --archive --drop < backup-school-tv.ar
 
 ---
 
+## Licencja
+
+Kod własny projektu jest udostępniany na warunkach [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- Szkoły publiczne i prywatne, organizacje non-profit oraz pozostałe podmioty wymienione w licencji mogą korzystać z systemu bezpłatnie.
+- Dopuszczone jest także korzystanie w celach niekomercyjnych, w tym modyfikowanie i udostępnianie kodu zgodnie z licencją.
+- Użycie komercyjne, które nie mieści się w celach dozwolonych przez licencję, wymaga odrębnej licencji od uprawnionego podmiotu. W tej sprawie można skontaktować się z autorem projektu ([Domun335](https://github.com/Domun335)).
+- Zależności i inne materiały osób trzecich pozostają na warunkach ich własnych licencji.
+
+Powyższe informacje są skrótem; pełne warunki znajdują się w pliku [LICENSE](LICENSE).
+
+---
+
 *Repozytorium: [github.com/Domun335/school-television-system](https://github.com/Domun335/school-television-system)*

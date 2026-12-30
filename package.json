@@ -3,6 +3,7 @@
   "version": "2.2.1",
   "description": "System zarządzania treścią dla szkolnej telewizji wewnętrznej zbudowany w Next.js",
   "author": "Domun335",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/Domun335/school-television-system.git"
